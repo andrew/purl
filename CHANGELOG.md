@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - pypi names are normalized per PEP 503: runs of `-`, `_` and `.` become a single `-`, so `pkg:pypi/zope.interface` reads as `zope-interface`.
 
+### Removed
+- The `addressable` runtime dependency. The gem now has no runtime dependencies.
+
 ## [2.0.0] - 2026-10-24
 
 ### Changed

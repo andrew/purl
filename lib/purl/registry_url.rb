@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "addressable/template"
-
 module Purl
   class RegistryURL
     # Load registry patterns from JSON configuration
@@ -58,10 +56,10 @@ module Purl
         domain_agnostic_regex: domain_agnostic_regex,
         pattern: build_generation_lambda(type, config, default_registry),
         reverse_parser: reverse_regex ? build_reverse_parser(type, config) : nil,
-        uri_template: config["uri_template"] ? Addressable::Template.new(config["uri_template"]) : nil,
-        uri_template_no_namespace: config["uri_template_no_namespace"] ? Addressable::Template.new(config["uri_template_no_namespace"]) : nil,
-        uri_template_with_version: config["uri_template_with_version"] ? Addressable::Template.new(config["uri_template_with_version"]) : nil,
-        uri_template_with_version_no_namespace: config["uri_template_with_version_no_namespace"] ? Addressable::Template.new(config["uri_template_with_version_no_namespace"]) : nil
+        uri_template: config["uri_template"],
+        uri_template_no_namespace: config["uri_template_no_namespace"],
+        uri_template_with_version: config["uri_template_with_version"],
+        uri_template_with_version_no_namespace: config["uri_template_with_version_no_namespace"]
       }
     end
 
@@ -403,7 +401,7 @@ module Purl
     
     private_class_method def self.uri_template_to_route_pattern(template)
       # Convert URI template format {variable} to route pattern format :variable
-      template.pattern.gsub(/\{([^}]+)\}/, ':\1')
+      template.gsub(/\{([^}]+)\}/, ':\1')
     end
 
     def initialize(purl)
@@ -529,7 +527,7 @@ module Purl
       end
       
       # Build the URL manually to avoid encoding issues with special characters like @
-      result = template.pattern
+      result = template
       
       variables.each do |key, value|
         result = result.gsub("{#{key}}", value.to_s)
