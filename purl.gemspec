@@ -31,7 +31,4 @@ It supports 47 package types (42 official + 5 additional ecosystems) and is test
   spec.bindir = "exe"
   spec.executables = ["purl"]
   spec.require_paths = ["lib"]
-
-  # Dependencies
-  spec.add_dependency "addressable", "~> 2.8"
 end
