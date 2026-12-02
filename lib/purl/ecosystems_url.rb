@@ -5,6 +5,55 @@ module Purl
     API_BASE = "https://packages.ecosyste.ms/api/v1"
     NAMESPACED_PACKAGE_TYPES = %w[npm composer maven golang swift elm clojars].freeze
 
+    # ecosyste.ms ecosystem names that differ from their purl type.
+    # Any other ecosystem name is used as the purl type unchanged.
+    ECOSYSTEM_PURL_TYPES = {
+      "actions" => "githubactions",
+      "elpa" => "melpa",
+      "go" => "golang",
+      "homebrew" => "brew",
+      "packagist" => "composer",
+      "rubygems" => "gem",
+      "swiftpm" => "swift"
+    }.freeze
+
+    # Purl types whose ecosyste.ms package name carries the namespace,
+    # mapped to the character that separates namespace from name.
+    # The name is split on the last occurrence.
+    NAMESPACE_SEPARATORS = {
+      "maven" => ":",
+      "npm" => "/",
+      "composer" => "/",
+      "golang" => "/",
+      "githubactions" => "/",
+      "swift" => "/",
+      "elm" => "/",
+      "clojars" => "/"
+    }.freeze
+
+    def self.purl_type(ecosystem)
+      key = ecosystem.to_s.strip.downcase
+      ECOSYSTEM_PURL_TYPES.fetch(key, key)
+    end
+
+    def self.from_ecosystem(ecosystem, package_name, version: nil)
+      type = purl_type(ecosystem)
+      if type.empty?
+        raise InvalidTypeError.new("Ecosystem cannot be blank", component: :type, value: ecosystem)
+      end
+
+      namespace = nil
+      name = package_name.to_s
+
+      separator = NAMESPACE_SEPARATORS[type]
+      if separator && (index = name.rindex(separator))
+        namespace = name[0...index]
+        name = name[(index + 1)..]
+      end
+
+      PackageURL.new(type: type, namespace: namespace, name: name, version: version)
+    end
+
     def self.registry_name(purl)
       new(purl).registry_name
     end

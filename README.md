@@ -489,6 +489,19 @@ purl = Purl.parse("pkg:cargo/serde")
 purl.ecosystems_api_url  # => "https://packages.ecosyste.ms/api/v1/registries/crates.io/packages/serde"
 ```
 
+Build a PURL from an ecosyste.ms ecosystem name and full package name:
+
+```ruby
+Purl.from_ecosystem("maven", "org.hamcrest:hamcrest", version: "2.2").to_s
+# => "pkg:maven/org.hamcrest/hamcrest@2.2"
+Purl.from_ecosystem("go", "github.com/gorilla/mux").to_s
+# => "pkg:golang/github.com/gorilla/mux"
+Purl.from_ecosystem("npm", "@babel/core").to_s
+# => "pkg:npm/%40babel/core"
+```
+
+Ecosystem names that differ from their purl type are mapped (`go` to `golang`, `rubygems` to `gem`, `packagist` to `composer`, `actions` to `githubactions`, `swiftpm` to `swift`, `homebrew` to `brew`, `elpa` to `melpa`). The package name is split into namespace and name on the last `:` for maven and on the last `/` for npm, composer, golang, githubactions, swift, elm and clojars.
+
 ### Reverse Parsing: Registry URLs to PURLs
 
 ```ruby
