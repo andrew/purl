@@ -25,6 +25,9 @@ module Purl
       "swift" => "/"
     }.freeze
 
+    # elm and clojars names are not split, but a namespaced purl still joins with "/".
+    API_NAMESPACE_SEPARATORS = NAMESPACE_SEPARATORS.merge("elm" => "/", "clojars" => "/").freeze
+
     def self.purl_type(ecosystem)
       key = ecosystem.to_s.strip.downcase
       ECOSYSTEM_PURL_TYPES.fetch(key, key)
@@ -122,7 +125,7 @@ module Purl
     private
 
     def package_name_for_api
-      separator = NAMESPACE_SEPARATORS[@purl.type.downcase]
+      separator = API_NAMESPACE_SEPARATORS[@purl.type.downcase]
       if @purl.namespace && separator
         "#{@purl.namespace}#{separator}#{@purl.name}"
       else

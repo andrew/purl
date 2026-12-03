@@ -121,6 +121,18 @@ class TestEcosystemsURL < Minitest::Test
     assert_equal expected, purl.ecosystems_api_url
   end
 
+  def test_elm_namespaced_api_url
+    purl = Purl::PackageURL.new(type: "elm", namespace: "elm", name: "core", version: "1.0.5")
+    expected = "https://packages.ecosyste.ms/api/v1/registries/package.elm-lang.org/packages/elm%2Fcore/versions/1.0.5"
+    assert_equal expected, purl.ecosystems_api_url
+  end
+
+  def test_clojars_namespaced_api_url
+    purl = Purl::PackageURL.new(type: "clojars", namespace: "org.clojure", name: "clojure", version: "1.11.1")
+    expected = "https://packages.ecosyste.ms/api/v1/registries/clojars.org/packages/org.clojure%2Fclojure/versions/1.11.1"
+    assert_equal expected, purl.ecosystems_api_url
+  end
+
   def test_golang_namespaced_api_url
     purl = Purl::PackageURL.new(type: "golang", namespace: "github.com/gorilla", name: "mux", version: "v1.8.0")
     expected = "https://packages.ecosyste.ms/api/v1/registries/proxy.golang.org/packages/github.com%2Fgorilla%2Fmux/versions/v1.8.0"
