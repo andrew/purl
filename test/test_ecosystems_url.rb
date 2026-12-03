@@ -117,7 +117,19 @@ class TestEcosystemsURL < Minitest::Test
 
   def test_maven_namespaced_api_url
     purl = Purl::PackageURL.new(type: "maven", namespace: "org.apache.commons", name: "commons-lang3", version: "3.12.0")
-    expected = "https://packages.ecosyste.ms/api/v1/registries/repo1.maven.org/packages/org.apache.commons%2Fcommons-lang3/versions/3.12.0"
+    expected = "https://packages.ecosyste.ms/api/v1/registries/repo1.maven.org/packages/org.apache.commons%3Acommons-lang3/versions/3.12.0"
+    assert_equal expected, purl.ecosystems_api_url
+  end
+
+  def test_elm_namespaced_api_url
+    purl = Purl::PackageURL.new(type: "elm", namespace: "elm", name: "core", version: "1.0.5")
+    expected = "https://packages.ecosyste.ms/api/v1/registries/package.elm-lang.org/packages/elm%2Fcore/versions/1.0.5"
+    assert_equal expected, purl.ecosystems_api_url
+  end
+
+  def test_clojars_namespaced_api_url
+    purl = Purl::PackageURL.new(type: "clojars", namespace: "org.clojure", name: "clojure", version: "1.11.1")
+    expected = "https://packages.ecosyste.ms/api/v1/registries/clojars.org/packages/org.clojure%2Fclojure/versions/1.11.1"
     assert_equal expected, purl.ecosystems_api_url
   end
 

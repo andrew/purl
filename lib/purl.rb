@@ -94,6 +94,24 @@ module Purl
     RegistryURL.from_url(registry_url, type: type)
   end
 
+  # Build a PURL from an ecosyste.ms ecosystem name and full package name
+  #
+  # @param ecosystem [String, Symbol] ecosyste.ms ecosystem name
+  # @param package_name [String] full package name as ecosyste.ms stores it
+  # @param version [String, nil] optional version
+  # @return [PackageURL] the package URL
+  # @raise [InvalidTypeError] if the ecosystem has no known purl type or its package name cannot be split
+  # @raise [ValidationError] if the resulting components are invalid
+  #
+  # @example
+  #   Purl.from_ecosystem("maven", "org.hamcrest:hamcrest", version: "2.2").to_s
+  #   # => "pkg:maven/org.hamcrest/hamcrest@2.2"
+  #   Purl.from_ecosystem("go", "github.com/gorilla/mux").to_s
+  #   # => "pkg:golang/github.com/gorilla/mux"
+  def self.from_ecosystem(ecosystem, package_name, version: nil)
+    EcosystemsURL.from_ecosystem(ecosystem, package_name, version: version)
+  end
+
   # Returns all known PURL types
   #
   # @return [Array<String>] sorted array of known PURL type names
