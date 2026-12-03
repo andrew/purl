@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `Purl.from_ecosystem(ecosystem, package_name, version: nil)` builds a PURL from an ecosyste.ms ecosystem name and full package name, so `Purl.from_ecosystem("maven", "org.hamcrest:hamcrest")` gives `pkg:maven/org.hamcrest/hamcrest` and `Purl.from_ecosystem("go", "github.com/gorilla/mux")` gives `pkg:golang/github.com/gorilla/mux`.
 
+### Fixed
+- `ecosystems_api_url` joins a maven namespace and name with `:`, as packages.ecosyste.ms names them, instead of `/`.
+
 ### Changed
 - pypi names are normalized per PEP 503: runs of `-`, `_` and `.` become a single `-`, so `pkg:pypi/zope.interface` reads as `zope-interface`.
 

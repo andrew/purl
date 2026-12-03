@@ -96,17 +96,11 @@ module Purl
 
   # Build a PURL from an ecosyste.ms ecosystem name and full package name
   #
-  # The ecosystem name is mapped to its purl type (+go+ to +golang+,
-  # +rubygems+ to +gem+, +packagist+ to +composer+, +actions+ to
-  # +githubactions+, +swiftpm+ to +swift+, +homebrew+ to +brew+, +elpa+ to
-  # +melpa+). Other names are used as the type unchanged. For types with a
-  # namespace the package name is split on its last +:+ (maven) or last +/+
-  # (npm, composer, golang, githubactions, swift, elm, clojars).
-  #
   # @param ecosystem [String, Symbol] ecosyste.ms ecosystem name
   # @param package_name [String] full package name as ecosyste.ms stores it
   # @param version [String, nil] optional version
   # @return [PackageURL] the package URL
+  # @raise [InvalidTypeError] if the ecosystem has no known purl type or its package name cannot be split
   # @raise [ValidationError] if the resulting components are invalid
   #
   # @example

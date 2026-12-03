@@ -22,8 +22,8 @@ class TestFromEcosystem < Minitest::Test
     ["pypi", "requests", "pkg:pypi/requests"],
     ["cargo", "serde", "pkg:cargo/serde"],
     ["nuget", "Newtonsoft.Json", "pkg:nuget/Newtonsoft.Json"],
-    ["elm", "elm/http", "pkg:elm/elm/http"],
-    ["clojars", "org.clojure/clojure", "pkg:clojars/org.clojure/clojure"]
+    ["elm", "elm/core", "pkg:elm/elm%2Fcore"],
+    ["clojars", "org.clojure/clojure", "pkg:clojars/org.clojure%2Fclojure"]
   ].freeze
 
   CASES.each do |ecosystem, package_name, expected|
@@ -98,6 +98,23 @@ class TestFromEcosystem < Minitest::Test
 
   def test_empty_package_name_raises
     assert_raises(Purl::ValidationError) { Purl.from_ecosystem("npm", "") }
+  end
+
+  def test_unknown_ecosystem_raises
+    assert_raises(Purl::InvalidTypeError) { Purl.from_ecosystem("nixpkgs", "hello") }
+    assert_raises(Purl::InvalidTypeError) { Purl.from_ecosystem("alpine", "xfwm4") }
+    assert_raises(Purl::InvalidTypeError) { Purl.from_ecosystem("openvsx", "sr-tream/clang-tidy") }
+  end
+
+  def test_namespaced_type_without_split_rule_raises
+    assert_raises(Purl::InvalidTypeError) { Purl.from_ecosystem("huggingface", "google-bert/bert-base-uncased") }
+    assert_raises(Purl::InvalidTypeError) { Purl.from_ecosystem("huggingface", "bert-base-uncased") }
+    assert_raises(Purl::InvalidTypeError) { Purl.from_ecosystem("docker", "library/nginx") }
+  end
+
+  def test_maven_ecosystems_package_api_url_uses_colon
+    purl = Purl.from_ecosystem("maven", "org.hamcrest:hamcrest")
+    assert purl.ecosystems_package_api_url.end_with?("org.hamcrest%3Ahamcrest"), purl.ecosystems_package_api_url
   end
 
   def test_blank_ecosystem_raises

@@ -500,7 +500,7 @@ Purl.from_ecosystem("npm", "@babel/core").to_s
 # => "pkg:npm/%40babel/core"
 ```
 
-Ecosystem names that differ from their purl type are mapped (`go` to `golang`, `rubygems` to `gem`, `packagist` to `composer`, `actions` to `githubactions`, `swiftpm` to `swift`, `homebrew` to `brew`, `elpa` to `melpa`). The package name is split into namespace and name on the last `:` for maven and on the last `/` for npm, composer, golang, githubactions, swift, elm and clojars.
+Ecosystem names that differ from their purl type are mapped (`go` to `golang`, `rubygems` to `gem`, `packagist` to `composer`, `actions` to `githubactions`, `swiftpm` to `swift`, `homebrew` to `brew`, `elpa` to `melpa`). The package name is split into namespace and name on the last `:` for maven and on the last `/` for npm, composer, golang, githubactions and swift. An ecosystem with no known purl type, or a namespaced type with no split rule (such as huggingface), raises `Purl::InvalidTypeError`.
 
 ### Reverse Parsing: Registry URLs to PURLs
 

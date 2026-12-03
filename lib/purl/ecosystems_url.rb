@@ -3,10 +3,8 @@
 module Purl
   class EcosystemsURL
     API_BASE = "https://packages.ecosyste.ms/api/v1"
-    NAMESPACED_PACKAGE_TYPES = %w[npm composer maven golang swift elm clojars].freeze
 
     # ecosyste.ms ecosystem names that differ from their purl type.
-    # Any other ecosystem name is used as the purl type unchanged.
     ECOSYSTEM_PURL_TYPES = {
       "actions" => "githubactions",
       "elpa" => "melpa",
@@ -17,18 +15,14 @@ module Purl
       "swiftpm" => "swift"
     }.freeze
 
-    # Purl types whose ecosyste.ms package name carries the namespace,
-    # mapped to the character that separates namespace from name.
-    # The name is split on the last occurrence.
+    # Purl types whose ecosyste.ms package name carries the namespace.
     NAMESPACE_SEPARATORS = {
       "maven" => ":",
       "npm" => "/",
       "composer" => "/",
       "golang" => "/",
       "githubactions" => "/",
-      "swift" => "/",
-      "elm" => "/",
-      "clojars" => "/"
+      "swift" => "/"
     }.freeze
 
     def self.purl_type(ecosystem)
@@ -41,18 +35,34 @@ module Purl
       if type.empty?
         raise InvalidTypeError.new("Ecosystem cannot be blank", component: :type, value: ecosystem)
       end
+      unless ECOSYSTEM_PURL_TYPES.value?(type) || Purl.known_type?(type)
+        raise InvalidTypeError.new("No purl type known for ecosystem #{ecosystem.inspect}", component: :type, value: ecosystem)
+      end
 
       namespace = nil
       name = package_name.to_s
 
       separator = NAMESPACE_SEPARATORS[type]
-      if separator && (index = name.rindex(separator))
-        namespace = name[0...index]
-        name = name[(index + 1)..]
+      if separator
+        if (index = name.rindex(separator))
+          namespace = name[0...index]
+          name = name[(index + 1)..]
+        end
+      elsif namespace_unsplittable?(type, name)
+        raise InvalidTypeError.new("Cannot split a #{type} package name into namespace and name", component: :type, value: ecosystem)
       end
 
       PackageURL.new(type: type, namespace: namespace, name: name, version: version)
     end
+
+    def self.namespace_unsplittable?(type, name)
+      case Purl.type_config(type)&.dig("namespace_requirement")
+      when "required" then true
+      when "optional" then name.include?("/")
+      else false
+      end
+    end
+    private_class_method :namespace_unsplittable?
 
     def self.registry_name(purl)
       new(purl).registry_name
@@ -112,16 +122,12 @@ module Purl
     private
 
     def package_name_for_api
-      # Some ecosystems use namespace/name format
-      if @purl.namespace && namespaced_package_types.include?(@purl.type.downcase)
-        "#{@purl.namespace}/#{@purl.name}"
+      separator = NAMESPACE_SEPARATORS[@purl.type.downcase]
+      if @purl.namespace && separator
+        "#{@purl.namespace}#{separator}#{@purl.name}"
       else
         @purl.name
       end
-    end
-
-    def namespaced_package_types
-      NAMESPACED_PACKAGE_TYPES
     end
 
     def encode_path_segment(str)

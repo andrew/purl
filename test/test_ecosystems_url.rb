@@ -117,7 +117,7 @@ class TestEcosystemsURL < Minitest::Test
 
   def test_maven_namespaced_api_url
     purl = Purl::PackageURL.new(type: "maven", namespace: "org.apache.commons", name: "commons-lang3", version: "3.12.0")
-    expected = "https://packages.ecosyste.ms/api/v1/registries/repo1.maven.org/packages/org.apache.commons%2Fcommons-lang3/versions/3.12.0"
+    expected = "https://packages.ecosyste.ms/api/v1/registries/repo1.maven.org/packages/org.apache.commons%3Acommons-lang3/versions/3.12.0"
     assert_equal expected, purl.ecosystems_api_url
   end
 
