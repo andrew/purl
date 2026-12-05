@@ -280,6 +280,61 @@ class TestPurl < Minitest::Test
     assert_nil purl.version
   end
 
+  def test_from_registry_url_golang
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/gorilla/mux")
+
+    assert_equal "pkg:golang/github.com/gorilla/mux", purl.to_s
+    assert_equal "github.com/gorilla", purl.namespace
+    assert_equal "mux", purl.name
+    assert_nil purl.version
+    assert_nil purl.subpath
+  end
+
+  def test_from_registry_url_golang_round_trips
+    url = "https://pkg.go.dev/github.com/gorilla/mux"
+    assert_equal url, Purl.from_registry_url(url).registry_url
+  end
+
+  def test_from_registry_url_golang_with_version
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/gorilla/mux@v1.8.0")
+
+    assert_equal "pkg:golang/github.com/gorilla/mux@v1.8.0", purl.to_s
+    assert_equal "v1.8.0", purl.version
+  end
+
+  def test_from_registry_url_golang_package_directory_becomes_subpath
+    purl = Purl.from_registry_url("https://pkg.go.dev/golang.org/x/net@v0.17.0/html")
+
+    assert_equal "golang.org/x", purl.namespace
+    assert_equal "net", purl.name
+    assert_equal "v0.17.0", purl.version
+    assert_equal "html", purl.subpath
+  end
+
+  def test_from_registry_url_golang_major_version_suffix
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/go-chi/chi/v5")
+
+    assert_equal "github.com/go-chi/chi", purl.namespace
+    assert_equal "v5", purl.name
+  end
+
+  def test_from_registry_url_golang_ignores_query_fragment_and_trailing_slash
+    %w[
+      https://pkg.go.dev/github.com/gorilla/mux?tab=versions
+      https://pkg.go.dev/github.com/gorilla/mux#section-readme
+      https://pkg.go.dev/github.com/gorilla/mux/
+    ].each do |url|
+      assert_equal "pkg:golang/github.com/gorilla/mux", Purl.from_registry_url(url).to_s, url
+    end
+  end
+
+  def test_from_registry_url_golang_without_namespace
+    purl = Purl.from_registry_url("https://pkg.go.dev/fmt")
+
+    assert_nil purl.namespace
+    assert_equal "fmt", purl.name
+  end
+
   def test_default_registry
     # Test types with default registries
     assert_equal "https://rubygems.org", Purl.default_registry("gem")
