@@ -187,16 +187,18 @@ module Purl
         end
       when "golang"
         ->(match) do
-          if match[1] && match[2]
-            # Has namespace: pkg.go.dev/namespace/name
-            namespace = match[1]
-            name = match[2]
-          else
-            # No namespace: pkg.go.dev/name
-            namespace = nil
-            name = match[1] || match[2]
-          end
-          { type: type, namespace: namespace, name: name, version: nil }
+          # pkg.go.dev/<module>[@<version>[/<package dir>]], with an optional ?query or #fragment
+          path = match[1].sub(/[?#].*\z/, "").chomp("/")
+          path, at_version = path.split("@", 2)
+          version, _, subpath = at_version.to_s.partition("/")
+          namespace, _, name = path.rpartition("/")
+          {
+            type: type,
+            namespace: namespace.empty? ? nil : namespace,
+            name: name,
+            version: version.empty? ? nil : version,
+            subpath: subpath.empty? ? nil : subpath
+          }
         end
       when "hackage"
         ->(match) do
@@ -321,7 +323,8 @@ module Purl
               type: parsed_data[:type],
               namespace: parsed_data[:namespace],
               name: parsed_data[:name],
-              version: parsed_data[:version]
+              version: parsed_data[:version],
+              subpath: parsed_data[:subpath]
             )
           end
         end
@@ -340,7 +343,8 @@ module Purl
             type: parsed_data[:type],
             namespace: parsed_data[:namespace],
             name: parsed_data[:name],
-            version: parsed_data[:version]
+            version: parsed_data[:version],
+            subpath: parsed_data[:subpath]
           )
         end
       end
