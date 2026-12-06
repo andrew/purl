@@ -354,6 +354,7 @@ class TestPurl < Minitest::Test
       https://pkg.go.dev/#section
       https://pkg.go.dev/@v1.0.0
       https://pkg.go.dev/github.com/foo/bar@v1.0.0%zz
+      https://pkg.go.dev/github.com/foo/bar@v1.0.0%FF
     ].each do |url|
       assert_raises(Purl::UnsupportedTypeError, url) { Purl.from_registry_url(url) }
       assert_raises(Purl::UnsupportedTypeError, url) { Purl.from_registry_url(url, type: "golang") }

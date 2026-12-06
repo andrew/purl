@@ -198,6 +198,7 @@ module Purl
           rescue ArgumentError
             next nil
           end
+          next nil unless version.valid_encoding?
           {
             type: type,
             namespace: namespace.empty? ? nil : namespace,
