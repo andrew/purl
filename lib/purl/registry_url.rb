@@ -188,10 +188,16 @@ module Purl
       when "golang"
         ->(match) do
           # pkg.go.dev/<module>[@<version>[/<package dir>]], with an optional ?query or #fragment
-          path = match[1].sub(/[?#].*\z/, "").chomp("/")
-          path, at_version = path.split("@", 2)
-          version, _, subpath = at_version.to_s.partition("/")
+          path, _, at_version = match[1].sub(/[?#].*\z/, "").chomp("/").partition("@")
+          version, _, subpath = at_version.partition("/")
           namespace, _, name = path.rpartition("/")
+          # A bare https://pkg.go.dev/?q=mux names no package, so it is treated as an unmatched URL.
+          next nil if name.empty?
+          begin
+            version = URI.decode_uri_component(version)
+          rescue ArgumentError
+            next nil
+          end
           {
             type: type,
             namespace: namespace.empty? ? nil : namespace,
@@ -317,8 +323,8 @@ module Purl
 
         if config && config[:domain_agnostic_regex] && config[:reverse_parser]
           match = registry_url.match(config[:domain_agnostic_regex])
-          if match
-            parsed_data = config[:reverse_parser].call(match)
+          parsed_data = config[:reverse_parser].call(match) if match
+          if parsed_data
             return PackageURL.new(
               type: parsed_data[:type],
               namespace: parsed_data[:namespace],
@@ -337,8 +343,8 @@ module Purl
         next unless config[:reverse_regex] && config[:reverse_parser]
         
         match = registry_url.match(config[:reverse_regex])
-        if match
-          parsed_data = config[:reverse_parser].call(match)
+        parsed_data = config[:reverse_parser].call(match) if match
+        if parsed_data
           return PackageURL.new(
             type: parsed_data[:type],
             namespace: parsed_data[:namespace],

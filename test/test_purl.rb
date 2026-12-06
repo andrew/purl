@@ -333,6 +333,31 @@ class TestPurl < Minitest::Test
 
     assert_nil purl.namespace
     assert_equal "fmt", purl.name
+    assert_equal "https://pkg.go.dev/fmt", purl.registry_url
+  end
+
+  def test_golang_registry_url_without_namespace
+    assert_equal "https://pkg.go.dev/fmt", Purl.parse("pkg:golang/fmt").registry_url
+    assert_equal "https://pkg.go.dev/fmt", Purl.parse("pkg:golang/fmt@go1.21").registry_url_with_version
+  end
+
+  def test_from_registry_url_golang_decodes_an_encoded_plus_in_the_version
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/docker/docker@v24.0.7%2Bincompatible")
+
+    assert_equal "v24.0.7+incompatible", purl.version
+    assert_equal "pkg:golang/github.com/docker/docker@v24.0.7%2Bincompatible", purl.to_s
+  end
+
+  def test_from_registry_url_golang_without_a_package_path_raises
+    %w[
+      https://pkg.go.dev/?q=mux
+      https://pkg.go.dev/#section
+      https://pkg.go.dev/@v1.0.0
+      https://pkg.go.dev/github.com/foo/bar@v1.0.0%zz
+    ].each do |url|
+      assert_raises(Purl::UnsupportedTypeError, url) { Purl.from_registry_url(url) }
+      assert_raises(Purl::UnsupportedTypeError, url) { Purl.from_registry_url(url, type: "golang") }
+    end
   end
 
   def test_default_registry
