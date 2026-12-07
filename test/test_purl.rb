@@ -295,6 +295,22 @@ class TestPurl < Minitest::Test
     assert_equal url, Purl.from_registry_url(url).registry_url
   end
 
+  def test_from_registry_url_golang_with_version_round_trips
+    url = "https://pkg.go.dev/github.com/gorilla/mux@v1.8.0"
+    assert_equal url, Purl.from_registry_url(url).registry_url_with_version
+  end
+
+  def test_from_registry_url_golang_decodes_every_component
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/foo/bar@v1.0.0/sub%20dir")
+    assert_equal "sub dir", purl.subpath
+    assert_equal "pkg:golang/github.com/foo/bar@v1.0.0#sub%20dir", purl.to_s
+
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/foo/b%20ar")
+    assert_equal "github.com/foo", purl.namespace
+    assert_equal "b ar", purl.name
+    assert_equal "pkg:golang/github.com/foo/b%20ar", purl.to_s
+  end
+
   def test_from_registry_url_golang_with_version
     purl = Purl.from_registry_url("https://pkg.go.dev/github.com/gorilla/mux@v1.8.0")
 
@@ -338,7 +354,7 @@ class TestPurl < Minitest::Test
 
   def test_golang_registry_url_without_namespace
     assert_equal "https://pkg.go.dev/fmt", Purl.parse("pkg:golang/fmt").registry_url
-    assert_equal "https://pkg.go.dev/fmt", Purl.parse("pkg:golang/fmt@go1.21").registry_url_with_version
+    assert_equal "https://pkg.go.dev/fmt@go1.21", Purl.parse("pkg:golang/fmt@go1.21").registry_url_with_version
   end
 
   def test_from_registry_url_golang_decodes_an_encoded_plus_in_the_version

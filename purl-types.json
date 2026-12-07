@@ -259,6 +259,8 @@
         "reverse_regex": "^https://pkg\\.go\\.dev/(.+)",
         "uri_template": "https://pkg.go.dev/{namespace}/{name}",
         "uri_template_no_namespace": "https://pkg.go.dev/{name}",
+        "uri_template_with_version": "https://pkg.go.dev/{namespace}/{name}@{version}",
+        "uri_template_with_version_no_namespace": "https://pkg.go.dev/{name}@{version}",
         "components": {
           "namespace": true,
           "namespace_required": true,

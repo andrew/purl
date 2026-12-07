@@ -188,17 +188,17 @@ module Purl
       when "golang"
         ->(match) do
           # pkg.go.dev/<module>[@<version>[/<package dir>]], with an optional ?query or #fragment
-          path, _, at_version = match[1].sub(/[?#].*\z/, "").chomp("/").partition("@")
+          begin
+            decoded = URI.decode_uri_component(match[1].sub(/[?#].*\z/, "").chomp("/"))
+          rescue ArgumentError
+            next nil
+          end
+          next nil unless decoded.valid_encoding?
+          path, _, at_version = decoded.partition("@")
           version, _, subpath = at_version.partition("/")
           namespace, _, name = path.rpartition("/")
           # A bare https://pkg.go.dev/?q=mux names no package, so it is treated as an unmatched URL.
           next nil if name.empty?
-          begin
-            version = URI.decode_uri_component(version)
-          rescue ArgumentError
-            next nil
-          end
-          next nil unless version.valid_encoding?
           {
             type: type,
             namespace: namespace.empty? ? nil : namespace,
