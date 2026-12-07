@@ -309,6 +309,15 @@ class TestPurl < Minitest::Test
     assert_equal "github.com/foo", purl.namespace
     assert_equal "b ar", purl.name
     assert_equal "pkg:golang/github.com/foo/b%20ar", purl.to_s
+    assert_equal "https://pkg.go.dev/github.com/foo/b%20ar", purl.registry_url
+  end
+
+  def test_golang_registry_url_escapes_characters_that_would_change_the_url
+    assert_equal "https://pkg.go.dev/github.com/foo/b%23ar@v1.0.0", Purl.parse("pkg:golang/github.com/foo/b%23ar@v1.0.0").registry_url_with_version
+    assert_equal "https://pkg.go.dev/github.com/foo/b%3Far", Purl.parse("pkg:golang/github.com/foo/b%3Far").registry_url
+    assert_equal "https://pkg.go.dev/github.com/docker/docker@v24.0.7+incompatible",
+      Purl.parse("pkg:golang/github.com/docker/docker@v24.0.7%2Bincompatible").registry_url_with_version
+    assert_equal "https://pkg.go.dev/golang.org/x/net", Purl.parse("pkg:golang/golang.org/x/net").registry_url
   end
 
   def test_from_registry_url_golang_with_version

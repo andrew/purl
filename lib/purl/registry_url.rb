@@ -525,6 +525,11 @@ module Purl
         variables[:version] = @purl.version
       end
       
+      # The golang parser decodes pkg.go.dev paths, so escape them again segment by segment.
+      if @purl.type.downcase == "golang"
+        variables.transform_values! { |value| value.split("/", -1).map { |segment| escape_path_segment(segment) }.join("/") }
+      end
+
       # Handle namespace requirements based on package type
       case @purl.type.downcase
       when "composer", "maven", "swift", "elm"
@@ -545,6 +550,11 @@ module Purl
       end
       
       result
+    end
+
+    # Percent-encodes everything outside RFC 3986 pchar except "@", which separates a golang version.
+    def escape_path_segment(segment)
+      segment.gsub(%r{[^A-Za-z0-9\-._~!$&'()*+,;=:]}) { |char| char.bytes.map { |byte| format("%%%02X", byte) }.join }
     end
 
     def generate_with_custom_base_url_and_version(custom_base_url, pattern_config)
