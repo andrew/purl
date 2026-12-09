@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Purl.from_ecosystem(ecosystem, package_name, version: nil)` builds a PURL from an ecosyste.ms ecosystem name and full package name, so `Purl.from_ecosystem("maven", "org.hamcrest:hamcrest")` gives `pkg:maven/org.hamcrest/hamcrest` and `Purl.from_ecosystem("go", "github.com/gorilla/mux")` gives `pkg:golang/github.com/gorilla/mux`.
 
 ### Fixed
+- `subpath` returns the normalized subpath that `to_s` writes, so `Purl.parse("pkg:golang/github.com/foo/bar@v1.0.0#../../etc").subpath` gives `etc` where it gave `../../etc`. `.`, `..` and empty segments are removed when the purl is built.
 - `ecosystems_api_url` joins a maven namespace and name with `:`, as packages.ecosyste.ms names them, instead of `/`.
 
 ### Changed

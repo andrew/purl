@@ -709,6 +709,20 @@ class TestPurl < Minitest::Test
     assert_equal({ "repository_url" => "git+ssh://example.com/a.git" }, Purl.parse("pkg:npm/foo?repository_url=git+ssh://example.com/a.git").qualifiers)
   end
 
+  def test_subpath_reader_matches_canonical_string
+    purl = Purl.parse("pkg:golang/github.com/foo/bar@v1.0.0#../../etc/./passwd")
+    assert_equal "etc/passwd", purl.subpath
+    assert_equal "pkg:golang/github.com/foo/bar@v1.0.0#etc/passwd", purl.to_s
+
+    built = Purl::PackageURL.new(type: "generic", name: "c", subpath: "/a//../b/")
+    assert_equal "a/b", built.subpath
+    assert_equal "a/b", built.to_h[:subpath]
+    assert_equal "a/b", built.with(version: "1").subpath
+
+    assert_nil Purl::PackageURL.new(type: "generic", name: "c", subpath: "../..").subpath
+    assert_equal "pkg:generic/c", Purl.parse("pkg:generic/c#../..").to_s
+  end
+
   def test_plus_and_space_encoding
     purl = Purl::PackageURL.new(type: "generic", namespace: "a b", name: "c+d", version: "1+2 3", qualifiers: { "q" => "x+y z" })
     assert_equal "pkg:generic/a%20b/c%2Bd@1%2B2%203?q=x%2By%20z", purl.to_s

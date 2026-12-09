@@ -296,12 +296,8 @@ module Purl
       end
 
       if subpath
-        # Normalize the subpath to remove . and .. components
-        normalized_subpath = self.class.normalize_subpath(subpath)
-        if normalized_subpath
-          subpath_parts = normalized_subpath.split("/").map { |part| self.class.encode_component(part) }
-          parts << "#" << subpath_parts.join("/")
-        end
+        subpath_parts = subpath.split("/").map { |part| self.class.encode_component(part) }
+        parts << "#" << subpath_parts.join("/")
       end
 
       @canonical = parts.join.freeze
@@ -626,8 +622,7 @@ module Purl
       subpath_str = subpath.to_s.strip
       return nil if subpath_str.empty?
       
-      # Basic validation - could be enhanced based on specific requirements
-      subpath_str
+      self.class.normalize_subpath(subpath_str)
     end
 
     def apply_post_validation_normalization
