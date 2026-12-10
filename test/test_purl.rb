@@ -312,6 +312,19 @@ class TestPurl < Minitest::Test
     assert_equal "https://pkg.go.dev/github.com/foo/b%20ar", purl.registry_url
   end
 
+  def test_from_registry_url_golang_keeps_an_escaped_at_sign_in_the_name
+    url = Purl.parse("pkg:golang/github.com/foo/b%40ar").registry_url
+    assert_equal "https://pkg.go.dev/github.com/foo/b%40ar", url
+
+    purl = Purl.from_registry_url(url)
+    assert_equal "b@ar", purl.name
+    assert_nil purl.version
+    assert_equal url, purl.registry_url
+
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/foo/b%40ar@v1.8.0")
+    assert_equal ["b@ar", "v1.8.0"], [purl.name, purl.version]
+  end
+
   def test_golang_registry_url_with_base_url
     base = "https://go.example.com"
     assert_equal "#{base}/github.com/gorilla/mux@v1.8.0",

@@ -187,16 +187,17 @@ module Purl
         end
       when "golang"
         ->(match) do
-          # pkg.go.dev/<module>[@<version>[/<package dir>]], with an optional ?query or #fragment
+          # pkg.go.dev/<module>[@<version>[/<package dir>]], with an optional ?query or #fragment.
+          # Split on the literal "@" and "/" first, so an escaped %40 or %2F stays inside its component.
+          path, _, at_version = match[1].sub(/[?#].*\z/, "").chomp("/").partition("@")
+          version, _, subpath = at_version.partition("/")
+          namespace, _, name = path.rpartition("/")
           begin
-            decoded = URI.decode_uri_component(match[1].sub(/[?#].*\z/, "").chomp("/"))
+            namespace, name, version, subpath = [namespace, name, version, subpath].map { |part| URI.decode_uri_component(part) }
           rescue ArgumentError
             next nil
           end
-          next nil unless decoded.valid_encoding?
-          path, _, at_version = decoded.partition("@")
-          version, _, subpath = at_version.partition("/")
-          namespace, _, name = path.rpartition("/")
+          next nil unless [namespace, name, version, subpath].all?(&:valid_encoding?)
           # A bare https://pkg.go.dev/?q=mux names no package, so it is treated as an unmatched URL.
           next nil if name.empty?
           {
