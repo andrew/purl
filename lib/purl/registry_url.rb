@@ -527,7 +527,7 @@ module Purl
       
       # The golang parser decodes pkg.go.dev paths, so escape them again segment by segment.
       if @purl.type.downcase == "golang"
-        variables.transform_values! { |value| value.split("/", -1).map { |segment| escape_path_segment(segment) }.join("/") }
+        variables.transform_values! { |value| escape_golang_path(value) }
       end
 
       # Handle namespace requirements based on package type
@@ -552,9 +552,14 @@ module Purl
       result
     end
 
-    # Percent-encodes everything outside RFC 3986 pchar except "@", which separates a golang version.
+    # Percent-encodes "@" and everything outside RFC 3986 pchar
     def escape_path_segment(segment)
       segment.gsub(%r{[^A-Za-z0-9\-._~!$&'()*+,;=:]}) { |char| char.bytes.map { |byte| format("%%%02X", byte) }.join }
+    end
+
+    # Escapes each "/"-separated segment of a golang path so the separators stay.
+    def escape_golang_path(value)
+      value.to_s.split("/", -1).map { |segment| escape_path_segment(segment) }.join("/")
     end
 
     def generate_with_custom_base_url_and_version(custom_base_url, pattern_config)
@@ -570,6 +575,8 @@ module Purl
         "#{base_result}/versions/#{@purl.version}"
       when "maven", "nuget"
         "#{base_result}/#{@purl.version}"
+      when "golang"
+        "#{base_result}@#{escape_golang_path(@purl.version)}"
       else
         base_result
       end
@@ -597,9 +604,9 @@ module Purl
         end
       when "golang"
         if @purl.namespace
-          "#{custom_base_url}/#{@purl.namespace}/#{@purl.name}"
+          "#{custom_base_url}/#{escape_golang_path(@purl.namespace)}/#{escape_golang_path(@purl.name)}"
         else
-          "#{custom_base_url}/#{@purl.name}"
+          "#{custom_base_url}/#{escape_golang_path(@purl.name)}"
         end
       when "pypi"
         "#{custom_base_url}/#{@purl.name}/"

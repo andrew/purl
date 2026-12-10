@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `from_registry_url` splits a pkg.go.dev import path on its last `/`, so `https://pkg.go.dev/github.com/gorilla/mux` gives `pkg:golang/github.com/gorilla/mux` instead of putting the whole path in the name. An `@version` becomes the version, a package directory after it becomes the subpath, a query, fragment or trailing slash is ignored and the path is percent-decoded once.
-- `registry_url` for a golang purl with an empty namespace returns `https://pkg.go.dev/fmt` where it returned `https://pkg.go.dev/{namespace}/fmt`, and `registry_url_with_version` for golang includes the version, as in `https://pkg.go.dev/github.com/gorilla/mux@v1.8.0`.
+- `registry_url` for a golang purl with an empty namespace returns `https://pkg.go.dev/fmt` where it returned `https://pkg.go.dev/{namespace}/fmt`, and `registry_url_with_version` for golang includes the version, as in `https://pkg.go.dev/github.com/gorilla/mux@v1.8.0`. Both apply with a custom `base_url:` as well, and golang namespace, name and version segments are percent-encoded.
 - `ecosystems_api_url` joins a maven namespace and name with `:`, as packages.ecosyste.ms names them, instead of `/`.
 
 ### Changed

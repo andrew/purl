@@ -312,6 +312,22 @@ class TestPurl < Minitest::Test
     assert_equal "https://pkg.go.dev/github.com/foo/b%20ar", purl.registry_url
   end
 
+  def test_golang_registry_url_with_base_url
+    base = "https://go.example.com"
+    assert_equal "#{base}/github.com/gorilla/mux@v1.8.0",
+      Purl.parse("pkg:golang/github.com/gorilla/mux@v1.8.0").registry_url_with_version(base_url: base)
+    assert_equal "#{base}/fmt@go1.21", Purl.parse("pkg:golang/fmt@go1.21").registry_url_with_version(base_url: base)
+    assert_equal "#{base}/github.com/foo/b%20ar", Purl.parse("pkg:golang/github.com/foo/b%20ar").registry_url(base_url: base)
+    assert_equal "#{base}/github.com/foo/b%23ar@v1.0.0",
+      Purl.parse("pkg:golang/github.com/foo/b%23ar@v1.0.0").registry_url_with_version(base_url: base)
+  end
+
+  def test_golang_registry_url_with_base_url_round_trips
+    url = "https://go.example.com/github.com/gorilla/mux@v1.8.0"
+    purl = Purl.from_registry_url(url, type: "golang")
+    assert_equal url, purl.registry_url_with_version(base_url: "https://go.example.com")
+  end
+
   def test_golang_registry_url_escapes_characters_that_would_change_the_url
     assert_equal "https://pkg.go.dev/github.com/foo/b%23ar@v1.0.0", Purl.parse("pkg:golang/github.com/foo/b%23ar@v1.0.0").registry_url_with_version
     assert_equal "https://pkg.go.dev/github.com/foo/b%3Far", Purl.parse("pkg:golang/github.com/foo/b%3Far").registry_url
