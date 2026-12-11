@@ -619,10 +619,7 @@ module Purl
     def validate_subpath(subpath)
       return nil if subpath.nil?
       
-      subpath_str = subpath.to_s.strip
-      return nil if subpath_str.empty?
-      
-      self.class.normalize_subpath(subpath_str)
+      self.class.normalize_subpath(subpath.to_s)
     end
 
     def apply_post_validation_normalization

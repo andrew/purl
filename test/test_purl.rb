@@ -723,6 +723,14 @@ class TestPurl < Minitest::Test
     assert_equal "pkg:generic/c", Purl.parse("pkg:generic/c#../..").to_s
   end
 
+  def test_subpath_keeps_spaces_through_with_and_round_trip
+    purl = Purl::PackageURL.new(type: "generic", name: "c", subpath: "/ a/")
+    assert_equal " a", purl.subpath
+    assert_equal "pkg:generic/c#%20a", purl.to_s
+    assert_equal purl.subpath, purl.with(version: "1").subpath
+    assert_equal purl, Purl.parse(purl.to_s)
+  end
+
   def test_plus_and_space_encoding
     purl = Purl::PackageURL.new(type: "generic", namespace: "a b", name: "c+d", version: "1+2 3", qualifiers: { "q" => "x+y z" })
     assert_equal "pkg:generic/a%20b/c%2Bd@1%2B2%203?q=x%2By%20z", purl.to_s
