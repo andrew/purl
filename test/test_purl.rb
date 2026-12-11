@@ -325,6 +325,24 @@ class TestPurl < Minitest::Test
     assert_equal ["b@ar", "v1.8.0"], [purl.name, purl.version]
   end
 
+  def test_golang_registry_url_round_trips_an_escaped_slash_in_the_name_or_version
+    base = "https://go.example.com"
+
+    url = "https://pkg.go.dev/github.com/foo/b%2Far"
+    purl = Purl.from_registry_url(url)
+    assert_equal ["github.com/foo", "b/ar"], [purl.namespace, purl.name]
+    assert_equal url, purl.registry_url
+    assert_equal "#{base}/github.com/foo/b%2Far", purl.registry_url(base_url: base)
+
+    url = "https://pkg.go.dev/github.com/foo/bar@v1.0.0%2Fx"
+    purl = Purl.parse("pkg:golang/github.com/foo/bar@v1.0.0%2Fx")
+    assert_equal url, purl.registry_url_with_version
+    assert_equal "#{base}/github.com/foo/bar@v1.0.0%2Fx", purl.registry_url_with_version(base_url: base)
+    parsed = Purl.from_registry_url(url)
+    assert_equal ["v1.0.0/x", nil], [parsed.version, parsed.subpath]
+    assert_equal url, parsed.registry_url_with_version
+  end
+
   def test_golang_registry_url_with_base_url
     base = "https://go.example.com"
     assert_equal "#{base}/github.com/gorilla/mux@v1.8.0",

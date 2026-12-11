@@ -526,9 +526,10 @@ module Purl
         variables[:version] = @purl.version
       end
       
-      # The golang parser decodes pkg.go.dev paths, so escape them again segment by segment.
       if @purl.type.downcase == "golang"
-        variables.transform_values! { |value| escape_golang_path(value) }
+        variables.each_key do |key|
+          variables[key] = key == :namespace ? escape_golang_path(variables[key]) : escape_path_segment(variables[key].to_s)
+        end
       end
 
       # Handle namespace requirements based on package type
@@ -577,7 +578,7 @@ module Purl
       when "maven", "nuget"
         "#{base_result}/#{@purl.version}"
       when "golang"
-        "#{base_result}@#{escape_golang_path(@purl.version)}"
+        "#{base_result}@#{escape_path_segment(@purl.version.to_s)}"
       else
         base_result
       end
@@ -605,9 +606,9 @@ module Purl
         end
       when "golang"
         if @purl.namespace
-          "#{custom_base_url}/#{escape_golang_path(@purl.namespace)}/#{escape_golang_path(@purl.name)}"
+          "#{custom_base_url}/#{escape_golang_path(@purl.namespace)}/#{escape_path_segment(@purl.name)}"
         else
-          "#{custom_base_url}/#{escape_golang_path(@purl.name)}"
+          "#{custom_base_url}/#{escape_path_segment(@purl.name)}"
         end
       when "pypi"
         "#{custom_base_url}/#{@purl.name}/"
