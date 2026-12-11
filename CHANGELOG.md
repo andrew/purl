@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - pypi names are normalized per PEP 503: runs of `-`, `_` and `.` become a single `-`, so `pkg:pypi/zope.interface` reads as `zope-interface`.
+- `subpath` returns the normalized subpath that `to_s` writes, so `Purl.parse("pkg:golang/github.com/foo/bar@v1.0.0#../../etc").subpath` gives `etc` where it gave `../../etc`. `.`, `..` and empty segments are removed when the purl is built.
+- Spaces at the start and end of a subpath are kept, so `Purl.parse("pkg:generic/c#%20a").subpath` gives ` a` where it gave `a`.
 
 ### Removed
 - The `addressable` runtime dependency. The gem now has no runtime dependencies.
