@@ -343,6 +343,17 @@ class TestPurl < Minitest::Test
     assert_equal url, parsed.registry_url_with_version
   end
 
+  def test_golang_registry_url_with_version_keeps_the_package_directory
+    url = "https://pkg.go.dev/golang.org/x/net@v0.17.0/html/atom"
+    purl = Purl.from_registry_url(url)
+    assert_equal "html/atom", purl.subpath
+    assert_equal url, purl.registry_url_with_version
+    assert_equal "https://go.example.com/golang.org/x/net@v0.17.0/html/atom",
+      purl.registry_url_with_version(base_url: "https://go.example.com")
+    # Without a version the directory would read back as part of the import path, so it is left out.
+    assert_equal "https://pkg.go.dev/golang.org/x/net", purl.registry_url
+  end
+
   def test_golang_registry_url_with_base_url
     base = "https://go.example.com"
     assert_equal "#{base}/github.com/gorilla/mux@v1.8.0",

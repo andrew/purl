@@ -461,7 +461,8 @@ module Purl
       elsif pattern_config[:uri_template_with_version] || pattern_config[:uri_template]
         # Use version-specific URI template if available
         template = select_uri_template(pattern_config, include_version: true)
-        generate_with_uri_template(template, include_version: true)
+        url = generate_with_uri_template(template, include_version: true)
+        @purl.type.downcase == "golang" ? append_golang_subpath(url) : url
       else
         # Fall back to legacy version handling
         registry_url = generate(base_url: base_url)
@@ -559,6 +560,11 @@ module Purl
       segment.gsub(%r{[^A-Za-z0-9\-._~!$&'()*+,;=:]}) { |char| char.bytes.map { |byte| format("%%%02X", byte) }.join }
     end
 
+    # After "@version" a pkg.go.dev path continues with the package directory, which is the purl subpath.
+    def append_golang_subpath(url)
+      @purl.subpath ? "#{url}/#{escape_golang_path(@purl.subpath)}" : url
+    end
+
     # Escapes each "/"-separated segment of a golang path so the separators stay.
     def escape_golang_path(value)
       value.to_s.split("/", -1).map { |segment| escape_path_segment(segment) }.join("/")
@@ -578,7 +584,7 @@ module Purl
       when "maven", "nuget"
         "#{base_result}/#{@purl.version}"
       when "golang"
-        "#{base_result}@#{escape_path_segment(@purl.version.to_s)}"
+        append_golang_subpath("#{base_result}@#{escape_path_segment(@purl.version.to_s)}")
       else
         base_result
       end
