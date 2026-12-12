@@ -187,16 +187,26 @@ module Purl
         end
       when "golang"
         ->(match) do
-          if match[1] && match[2]
-            # Has namespace: pkg.go.dev/namespace/name
-            namespace = match[1]
-            name = match[2]
-          else
-            # No namespace: pkg.go.dev/name
-            namespace = nil
-            name = match[1] || match[2]
+          # pkg.go.dev/<module>[@<version>[/<package dir>]], with an optional ?query or #fragment.
+          # Split on the literal "@" and "/" first, so an escaped %40 or %2F stays inside its component.
+          path, _, at_version = match[1].sub(/[?#].*\z/, "").chomp("/").partition("@")
+          version, _, subpath = at_version.partition("/")
+          namespace, _, name = path.rpartition("/")
+          begin
+            namespace, name, version, subpath = [namespace, name, version, subpath].map { |part| URI.decode_uri_component(part) }
+          rescue ArgumentError
+            next nil
           end
-          { type: type, namespace: namespace, name: name, version: nil }
+          next nil unless [namespace, name, version, subpath].all?(&:valid_encoding?)
+          # A bare https://pkg.go.dev/?q=mux names no package, so it is treated as an unmatched URL.
+          next nil if name.empty?
+          {
+            type: type,
+            namespace: namespace.empty? ? nil : namespace,
+            name: name,
+            version: version.empty? ? nil : version,
+            subpath: subpath.empty? ? nil : subpath
+          }
         end
       when "hackage"
         ->(match) do
@@ -315,13 +325,14 @@ module Purl
 
         if config && config[:domain_agnostic_regex] && config[:reverse_parser]
           match = registry_url.match(config[:domain_agnostic_regex])
-          if match
-            parsed_data = config[:reverse_parser].call(match)
+          parsed_data = config[:reverse_parser].call(match) if match
+          if parsed_data
             return PackageURL.new(
               type: parsed_data[:type],
               namespace: parsed_data[:namespace],
               name: parsed_data[:name],
-              version: parsed_data[:version]
+              version: parsed_data[:version],
+              subpath: parsed_data[:subpath]
             )
           end
         end
@@ -334,13 +345,14 @@ module Purl
         next unless config[:reverse_regex] && config[:reverse_parser]
         
         match = registry_url.match(config[:reverse_regex])
-        if match
-          parsed_data = config[:reverse_parser].call(match)
+        parsed_data = config[:reverse_parser].call(match) if match
+        if parsed_data
           return PackageURL.new(
             type: parsed_data[:type],
             namespace: parsed_data[:namespace],
             name: parsed_data[:name],
-            version: parsed_data[:version]
+            version: parsed_data[:version],
+            subpath: parsed_data[:subpath]
           )
         end
       end
@@ -449,7 +461,8 @@ module Purl
       elsif pattern_config[:uri_template_with_version] || pattern_config[:uri_template]
         # Use version-specific URI template if available
         template = select_uri_template(pattern_config, include_version: true)
-        generate_with_uri_template(template, include_version: true)
+        url = generate_with_uri_template(template, include_version: true)
+        @purl.type.downcase == "golang" ? append_golang_subpath(url) : url
       else
         # Fall back to legacy version handling
         registry_url = generate(base_url: base_url)
@@ -514,6 +527,12 @@ module Purl
         variables[:version] = @purl.version
       end
       
+      if @purl.type.downcase == "golang"
+        variables.each_key do |key|
+          variables[key] = key == :namespace ? escape_golang_path(variables[key]) : escape_path_segment(variables[key].to_s)
+        end
+      end
+
       # Handle namespace requirements based on package type
       case @purl.type.downcase
       when "composer", "maven", "swift", "elm"
@@ -536,6 +555,21 @@ module Purl
       result
     end
 
+    # Percent-encodes "@" and everything outside RFC 3986 pchar
+    def escape_path_segment(segment)
+      segment.gsub(%r{[^A-Za-z0-9\-._~!$&'()*+,;=:]}) { |char| char.bytes.map { |byte| format("%%%02X", byte) }.join }
+    end
+
+    # After "@version" a pkg.go.dev path continues with the package directory, which is the purl subpath.
+    def append_golang_subpath(url)
+      @purl.subpath ? "#{url}/#{escape_golang_path(@purl.subpath)}" : url
+    end
+
+    # Escapes each "/"-separated segment of a golang path so the separators stay.
+    def escape_golang_path(value)
+      value.to_s.split("/", -1).map { |segment| escape_path_segment(segment) }.join("/")
+    end
+
     def generate_with_custom_base_url_and_version(custom_base_url, pattern_config)
       # For now, fall back to the existing custom base URL method and add version
       base_result = generate_with_custom_base_url(custom_base_url, pattern_config)
@@ -549,6 +583,8 @@ module Purl
         "#{base_result}/versions/#{@purl.version}"
       when "maven", "nuget"
         "#{base_result}/#{@purl.version}"
+      when "golang"
+        append_golang_subpath("#{base_result}@#{escape_path_segment(@purl.version.to_s)}")
       else
         base_result
       end
@@ -576,9 +612,9 @@ module Purl
         end
       when "golang"
         if @purl.namespace
-          "#{custom_base_url}/#{@purl.namespace}/#{@purl.name}"
+          "#{custom_base_url}/#{escape_golang_path(@purl.namespace)}/#{escape_path_segment(@purl.name)}"
         else
-          "#{custom_base_url}/#{@purl.name}"
+          "#{custom_base_url}/#{escape_path_segment(@purl.name)}"
         end
       when "pypi"
         "#{custom_base_url}/#{@purl.name}/"

@@ -280,6 +280,170 @@ class TestPurl < Minitest::Test
     assert_nil purl.version
   end
 
+  def test_from_registry_url_golang
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/gorilla/mux")
+
+    assert_equal "pkg:golang/github.com/gorilla/mux", purl.to_s
+    assert_equal "github.com/gorilla", purl.namespace
+    assert_equal "mux", purl.name
+    assert_nil purl.version
+    assert_nil purl.subpath
+  end
+
+  def test_from_registry_url_golang_round_trips
+    url = "https://pkg.go.dev/github.com/gorilla/mux"
+    assert_equal url, Purl.from_registry_url(url).registry_url
+  end
+
+  def test_from_registry_url_golang_with_version_round_trips
+    url = "https://pkg.go.dev/github.com/gorilla/mux@v1.8.0"
+    assert_equal url, Purl.from_registry_url(url).registry_url_with_version
+  end
+
+  def test_from_registry_url_golang_decodes_every_component
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/foo/bar@v1.0.0/sub%20dir")
+    assert_equal "sub dir", purl.subpath
+    assert_equal "pkg:golang/github.com/foo/bar@v1.0.0#sub%20dir", purl.to_s
+
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/foo/b%20ar")
+    assert_equal "github.com/foo", purl.namespace
+    assert_equal "b ar", purl.name
+    assert_equal "pkg:golang/github.com/foo/b%20ar", purl.to_s
+    assert_equal "https://pkg.go.dev/github.com/foo/b%20ar", purl.registry_url
+  end
+
+  def test_from_registry_url_golang_keeps_an_escaped_at_sign_in_the_name
+    url = Purl.parse("pkg:golang/github.com/foo/b%40ar").registry_url
+    assert_equal "https://pkg.go.dev/github.com/foo/b%40ar", url
+
+    purl = Purl.from_registry_url(url)
+    assert_equal "b@ar", purl.name
+    assert_nil purl.version
+    assert_equal url, purl.registry_url
+
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/foo/b%40ar@v1.8.0")
+    assert_equal ["b@ar", "v1.8.0"], [purl.name, purl.version]
+  end
+
+  def test_golang_registry_url_round_trips_an_escaped_slash_in_the_name_or_version
+    base = "https://go.example.com"
+
+    url = "https://pkg.go.dev/github.com/foo/b%2Far"
+    purl = Purl.from_registry_url(url)
+    assert_equal ["github.com/foo", "b/ar"], [purl.namespace, purl.name]
+    assert_equal url, purl.registry_url
+    assert_equal "#{base}/github.com/foo/b%2Far", purl.registry_url(base_url: base)
+
+    url = "https://pkg.go.dev/github.com/foo/bar@v1.0.0%2Fx"
+    purl = Purl.parse("pkg:golang/github.com/foo/bar@v1.0.0%2Fx")
+    assert_equal url, purl.registry_url_with_version
+    assert_equal "#{base}/github.com/foo/bar@v1.0.0%2Fx", purl.registry_url_with_version(base_url: base)
+    parsed = Purl.from_registry_url(url)
+    assert_equal ["v1.0.0/x", nil], [parsed.version, parsed.subpath]
+    assert_equal url, parsed.registry_url_with_version
+  end
+
+  def test_golang_registry_url_with_version_keeps_the_package_directory
+    url = "https://pkg.go.dev/golang.org/x/net@v0.17.0/html/atom"
+    purl = Purl.from_registry_url(url)
+    assert_equal "html/atom", purl.subpath
+    assert_equal url, purl.registry_url_with_version
+    assert_equal "https://go.example.com/golang.org/x/net@v0.17.0/html/atom",
+      purl.registry_url_with_version(base_url: "https://go.example.com")
+    # Without a version the directory would read back as part of the import path, so it is left out.
+    assert_equal "https://pkg.go.dev/golang.org/x/net", purl.registry_url
+  end
+
+  def test_golang_registry_url_with_base_url
+    base = "https://go.example.com"
+    assert_equal "#{base}/github.com/gorilla/mux@v1.8.0",
+      Purl.parse("pkg:golang/github.com/gorilla/mux@v1.8.0").registry_url_with_version(base_url: base)
+    assert_equal "#{base}/fmt@go1.21", Purl.parse("pkg:golang/fmt@go1.21").registry_url_with_version(base_url: base)
+    assert_equal "#{base}/github.com/foo/b%20ar", Purl.parse("pkg:golang/github.com/foo/b%20ar").registry_url(base_url: base)
+    assert_equal "#{base}/github.com/foo/b%23ar@v1.0.0",
+      Purl.parse("pkg:golang/github.com/foo/b%23ar@v1.0.0").registry_url_with_version(base_url: base)
+  end
+
+  def test_golang_registry_url_with_base_url_round_trips
+    url = "https://go.example.com/github.com/gorilla/mux@v1.8.0"
+    purl = Purl.from_registry_url(url, type: "golang")
+    assert_equal url, purl.registry_url_with_version(base_url: "https://go.example.com")
+  end
+
+  def test_golang_registry_url_escapes_characters_that_would_change_the_url
+    assert_equal "https://pkg.go.dev/github.com/foo/b%23ar@v1.0.0", Purl.parse("pkg:golang/github.com/foo/b%23ar@v1.0.0").registry_url_with_version
+    assert_equal "https://pkg.go.dev/github.com/foo/b%3Far", Purl.parse("pkg:golang/github.com/foo/b%3Far").registry_url
+    assert_equal "https://pkg.go.dev/github.com/docker/docker@v24.0.7+incompatible",
+      Purl.parse("pkg:golang/github.com/docker/docker@v24.0.7%2Bincompatible").registry_url_with_version
+    assert_equal "https://pkg.go.dev/golang.org/x/net", Purl.parse("pkg:golang/golang.org/x/net").registry_url
+  end
+
+  def test_from_registry_url_golang_with_version
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/gorilla/mux@v1.8.0")
+
+    assert_equal "pkg:golang/github.com/gorilla/mux@v1.8.0", purl.to_s
+    assert_equal "v1.8.0", purl.version
+  end
+
+  def test_from_registry_url_golang_package_directory_becomes_subpath
+    purl = Purl.from_registry_url("https://pkg.go.dev/golang.org/x/net@v0.17.0/html")
+
+    assert_equal "golang.org/x", purl.namespace
+    assert_equal "net", purl.name
+    assert_equal "v0.17.0", purl.version
+    assert_equal "html", purl.subpath
+  end
+
+  def test_from_registry_url_golang_major_version_suffix
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/go-chi/chi/v5")
+
+    assert_equal "github.com/go-chi/chi", purl.namespace
+    assert_equal "v5", purl.name
+  end
+
+  def test_from_registry_url_golang_ignores_query_fragment_and_trailing_slash
+    %w[
+      https://pkg.go.dev/github.com/gorilla/mux?tab=versions
+      https://pkg.go.dev/github.com/gorilla/mux#section-readme
+      https://pkg.go.dev/github.com/gorilla/mux/
+    ].each do |url|
+      assert_equal "pkg:golang/github.com/gorilla/mux", Purl.from_registry_url(url).to_s, url
+    end
+  end
+
+  def test_from_registry_url_golang_without_namespace
+    purl = Purl.from_registry_url("https://pkg.go.dev/fmt")
+
+    assert_nil purl.namespace
+    assert_equal "fmt", purl.name
+    assert_equal "https://pkg.go.dev/fmt", purl.registry_url
+  end
+
+  def test_golang_registry_url_without_namespace
+    assert_equal "https://pkg.go.dev/fmt", Purl.parse("pkg:golang/fmt").registry_url
+    assert_equal "https://pkg.go.dev/fmt@go1.21", Purl.parse("pkg:golang/fmt@go1.21").registry_url_with_version
+  end
+
+  def test_from_registry_url_golang_decodes_an_encoded_plus_in_the_version
+    purl = Purl.from_registry_url("https://pkg.go.dev/github.com/docker/docker@v24.0.7%2Bincompatible")
+
+    assert_equal "v24.0.7+incompatible", purl.version
+    assert_equal "pkg:golang/github.com/docker/docker@v24.0.7%2Bincompatible", purl.to_s
+  end
+
+  def test_from_registry_url_golang_without_a_package_path_raises
+    %w[
+      https://pkg.go.dev/?q=mux
+      https://pkg.go.dev/#section
+      https://pkg.go.dev/@v1.0.0
+      https://pkg.go.dev/github.com/foo/bar@v1.0.0%zz
+      https://pkg.go.dev/github.com/foo/bar@v1.0.0%FF
+    ].each do |url|
+      assert_raises(Purl::UnsupportedTypeError, url) { Purl.from_registry_url(url) }
+      assert_raises(Purl::UnsupportedTypeError, url) { Purl.from_registry_url(url, type: "golang") }
+    end
+  end
+
   def test_default_registry
     # Test types with default registries
     assert_equal "https://rubygems.org", Purl.default_registry("gem")
