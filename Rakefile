@@ -106,75 +106,35 @@ namespace :spec do
   
   desc "Verify our PURL types against the official specification"
   task :verify_types do
-    require "net/http"
-    require "uri"
+    require "json"
     require_relative "lib/purl"
-    
-    puts "🔍 Verifying PURL Types Against Official Specification"
+
+    index_path = File.join(__dir__, "purl-spec", "purl-types-index.json")
+    abort "#{index_path} not found; run `git submodule update --init`" unless File.exist?(index_path)
+
+    official_types = JSON.parse(File.read(index_path)).sort
+    our_types = Purl.known_types.sort
+    missing_from_ours = official_types - our_types
+    extra_in_ours = our_types - official_types
+
+    puts "🔍 Verifying PURL Types Against purl-spec/purl-types-index.json"
     puts "=" * 60
-    
-    begin
-      # Fetch the official PURL-TYPES.rst file
-      url = "https://raw.githubusercontent.com/package-url/purl-spec/main/PURL-TYPES.rst"
-      uri = URI(url)
-      response = Net::HTTP.get_response(uri)
-      
-      if response.code != "200"
-        puts "❌ Failed to fetch official specification: HTTP #{response.code}"
-        exit 1
-      end
-      
-      content = response.body
-      
-      # Extract type names from the specification
-      # Look for lines like "**alpm**" or lines that start type definitions
-      official_types = []
-      content.scan(/^\*\*(\w+)\*\*/) do |match|
-        official_types << match[0].downcase
-      end
-      
-      # Also look for types in different format patterns (but be more restrictive)
-      content.scan(/^(\w+)\s*$/) do |match|
-        type = match[0].downcase
-        # Filter out common words that aren't types and document sections
-        unless %w[types purl package url specification license abstract].include?(type)
-          official_types << type if type.length > 2 && type != "license"
-        end
-      end
-      
-      official_types = official_types.uniq.sort
-      our_types = Purl.known_types.sort
-      
-      puts "📊 Comparison Results:"
-      puts "   Official specification: #{official_types.length} types"
-      puts "   Our implementation: #{our_types.length} types"
-      
-      # Find missing types
-      missing_from_ours = official_types - our_types
-      extra_in_ours = our_types - official_types
-      
-      if missing_from_ours.empty? && extra_in_ours.empty?
-        puts "\n✅ Perfect match! All types are synchronized."
-      else
-        if missing_from_ours.any?
-          puts "\n❌ Types in specification but missing from our list:"
-          missing_from_ours.each { |type| puts "   - #{type}" }
-        end
-        
-        if extra_in_ours.any?
-          puts "\n⚠️  Types in our list but not found in specification:"
-          extra_in_ours.each { |type| puts "   + #{type}" }
-        end
-      end
-      
-      puts "\n📋 All Official Types Found:"
-      official_types.each_with_index do |type, index|
-        status = our_types.include?(type) ? "✓" : "✗"
-        puts "   #{status} #{(index + 1).to_s.rjust(2)}. #{type}"
-      end
-      
-    rescue => e
-      puts "❌ Error verifying types: #{e.message}"
+    puts "📊 Comparison Results:"
+    puts "   Official specification: #{official_types.length} types"
+    puts "   Our implementation: #{our_types.length} types"
+
+    if missing_from_ours.empty? && extra_in_ours.empty?
+      puts "\n✅ Perfect match! All types are synchronized."
+    end
+
+    if extra_in_ours.any?
+      puts "\n⚠️  Types in our list but not registered in the specification:"
+      extra_in_ours.each { |type| puts "   + #{type}" }
+    end
+
+    if missing_from_ours.any?
+      puts "\n❌ Types in specification but missing from our list (run `rake spec:sync_types`):"
+      missing_from_ours.each { |type| puts "   - #{type}" }
       exit 1
     end
   end

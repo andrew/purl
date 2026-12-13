@@ -115,6 +115,19 @@ class TestPurlSpecCompliance < Minitest::Test
     end
   end
 
+  # Types this gem supports that purl-spec does not register. homebrew predates the registered brew type.
+  UNREGISTERED_TYPES = %w[bioconductor clojars deno elm homebrew].freeze
+
+  def test_purl_types_json_matches_type_index
+    index = JSON.parse(File.read(File.join(File.dirname(__dir__), "purl-spec", "purl-types-index.json")))
+    known = Purl.known_types
+
+    assert_empty index - known, "purl-spec registers types missing from purl-types.json; run `rake spec:sync_types`"
+    assert_empty known - index - UNREGISTERED_TYPES,
+      "purl-types.json has types purl-spec does not register; add them to UNREGISTERED_TYPES if intended"
+    assert_empty UNREGISTERED_TYPES & index, "purl-spec now registers these, remove them from UNREGISTERED_TYPES"
+  end
+
   def test_basic_maven_case
     purl = Purl::PackageURL.parse("pkg:maven/org.apache.commons/io@1.3.4")
     assert_equal "maven", purl.type
