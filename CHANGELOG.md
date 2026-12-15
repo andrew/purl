@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `to_s(canonical: true)` writes the spec's canonical encoding: every component is percent-encoded except letters, digits, `.`, `-`, `_`, `~` and `:`. So `repository_url=https://npm.example.com` is written `https:%2F%2Fnpm.example.com`, and a Debian epoch stays `@1:2.4.47-2` where `to_s` writes `@1%3A2.4.47-2`. `to_s` without the option keeps the 1.x encoding, and the canonical form matches the expected string of every official build and roundtrip case apart from the listed known failures.
 - `Purl.from_ecosystem(ecosystem, package_name, version: nil)` builds a PURL from an ecosyste.ms ecosystem name and full package name, so `Purl.from_ecosystem("maven", "org.hamcrest:hamcrest")` gives `pkg:maven/org.hamcrest/hamcrest` and `Purl.from_ecosystem("go", "github.com/gorilla/mux")` gives `pkg:golang/github.com/gorilla/mux`.
 
 ### Fixed

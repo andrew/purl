@@ -93,6 +93,26 @@ class TestPurlSpecCompliance < Minitest::Test
     assert_empty now_passing, "Remove these from KNOWN_FAILURES, they pass now:\n#{now_passing.map(&:inspect).join("\n")}"
   end
 
+  # to_s(canonical: true) writes the spec's encoding, so it must match the expected string exactly
+  def test_canonical_to_s_matches_spec_output
+    mismatches = []
+
+    spec_cases.each do |file, test_case|
+      next unless %w[build roundtrip].include?(test_case["test_type"]) && !test_case["expected_failure"]
+
+      input = test_case["input"]
+      next if KNOWN_FAILURES.include?([file, test_case["test_type"], input.is_a?(String) ? input : JSON.generate(input)])
+
+      purl = test_case["test_type"] == "build" ? build(input) : Purl::PackageURL.parse(input)
+      canonical = purl.to_s(canonical: true)
+      if canonical != test_case["expected_output"] || Purl::PackageURL.parse(canonical) != purl
+        mismatches << "#{file} #{test_case["test_type"]}: #{test_case["description"]}\n  got:      #{canonical}\n  expected: #{test_case["expected_output"]}"
+      end
+    end
+
+    assert_empty mismatches, "to_s(canonical: true) differs from purl-spec:\n#{mismatches.join("\n")}"
+  end
+
   def test_purl_types_json_matches_type_definitions
     project_root = File.dirname(__dir__)
     types = JSON.parse(File.read(File.join(project_root, "purl-types.json")))["types"]

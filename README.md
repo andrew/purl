@@ -584,6 +584,21 @@ puts parsed.qualifiers  # => {"distro" => "fedora-36", "arch" => "x86_64"}
 with_qualifiers = purl.with(qualifiers: purl.qualifiers.merge("signed" => "true"))
 ```
 
+### Canonical Output
+
+`to_s` writes the same encoding as 1.x, so strings stored by earlier versions keep matching. Pass `canonical: true` to get the spec's canonical form instead, where every component is percent-encoded except letters, digits, `.`, `-`, `_`, `~` and `:`. That is the string other purl libraries, such as git-pkgs/purl, produce for the same purl:
+
+```ruby
+purl = Purl.parse("pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com")
+purl.to_s                   # => "pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com"
+purl.to_s(canonical: true)  # => "pkg:npm/lodash@4.17.21?repository_url=https:%2F%2Fnpm.example.com"
+
+Purl.parse("pkg:deb/debian/attr@1:2.4.47-2").to_s(canonical: true)
+# => "pkg:deb/debian/attr@1:2.4.47-2" (to_s writes "@1%3A2.4.47-2")
+```
+
+Both forms parse to the same PURL, and `==` and `hash` compare the default form, so they treat the two as equal.
+
 ### Package Type Information
 
 ```ruby
@@ -736,6 +751,7 @@ The library supports 47 package types (42 official + 5 additional ecosystems):
 
 - **Tested against** the official PURL specification test suite, with three cases that contradict other spec cases or type definitions listed as known failures
 - **All 42 official package types** plus 5 additional ecosystem types supported
+- **Canonical output**: `to_s(canonical: true)` matches the expected string of every official build and roundtrip case apart from the listed known failures
 - **Type rules** from the purl-spec type definitions are reported by `valid?`, `validation_errors` and `validate!` rather than raised when parsing
 - **Malformed PURLs** raise `Purl::ParseError` or another `Purl::Error` subclass
 
