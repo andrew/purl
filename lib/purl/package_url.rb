@@ -72,16 +72,14 @@ module Purl
       str.to_s.gsub(/[%+&# ]/, QUALIFIER_VALUE_ESCAPES)
     end
 
-    # Characters the purl spec never percent-encodes inside a component: alphanumerics, the punctuation
-    # characters ".-_~" and the colon. Everything else is written as a %XX triplet of its UTF-8 bytes.
-    CANONICAL_UNENCODED = /[^A-Za-z0-9.\-_~:]/n
+    # The spec leaves alphanumerics, ".-_~" and ":" as they are and percent-encodes every other byte
+    CANONICAL_ENCODED = /[^A-Za-z0-9.\-_~:]/n
 
-    # Strings in another encoding are converted to UTF-8 first, as the spec requires. Binary strings
-    # carry no encoding to convert from, so their bytes are encoded as they are.
+    # Binary strings have no source encoding to convert from, so their bytes are encoded as they are
     def self.encode_canonical(str)
       str = str.to_s
       str = str.encode(Encoding::UTF_8) unless str.encoding == Encoding::UTF_8 || str.encoding == Encoding::BINARY
-      str.b.gsub(CANONICAL_UNENCODED) { |byte| format("%%%02X", byte.ord) }.force_encoding(Encoding::UTF_8)
+      str.b.gsub(CANONICAL_ENCODED) { |byte| format("%%%02X", byte.ord) }.force_encoding(Encoding::UTF_8)
     end
 
     def self.type_rules(type)
@@ -273,9 +271,7 @@ module Purl
 
     # Convert the PackageURL to its string representation
     #
-    # By default the output keeps the 1.x encoding, so strings stored by earlier versions still match.
-    # With +canonical: true+ every component is percent-encoded as the purl spec's Character encoding
-    # clause requires, which matches the canonical form other purl libraries produce.
+    # The default output keeps the 1.x encoding, so strings stored by earlier versions still match.
     #
     # @param canonical [Boolean] write the spec's canonical encoding instead of the 1.x encoding
     # @return [String] PURL string
@@ -286,7 +282,7 @@ module Purl
     #   purl.to_s(canonical: true)  # "pkg:npm/lodash@4.17.21?repository_url=https:%2F%2Fnpm.example.com"
     def to_s(canonical: false)
       return canonical_string if canonical
-      return @canonical if @canonical
+      return @string if @string
 
       parts = ["pkg:", type.downcase]
       
@@ -319,10 +315,10 @@ module Purl
         parts << "#" << subpath_parts.join("/")
       end
 
-      @canonical = parts.join.freeze
+      @string = parts.join.freeze
     end
 
-    private def canonical_string
+    def canonical_string
       @canonical_string ||= begin
         encode = ->(value) { self.class.encode_canonical(value) }
         parts = ["pkg:", type.downcase]
