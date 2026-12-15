@@ -851,6 +851,16 @@ class TestPurl < Minitest::Test
     refute_equal original.to_s, modified.to_s
   end
 
+  def test_frozen_purl_can_be_serialized_compared_and_validated
+    frozen = Purl.parse("pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com").freeze
+    assert_equal "pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com", frozen.to_s
+    assert_equal "pkg:npm/lodash@4.17.21?repository_url=https:%2F%2Fnpm.example.com", frozen.to_s(canonical: true)
+    assert_equal frozen, Purl.parse(frozen.to_s)
+    assert_equal Purl.parse(frozen.to_s).hash, frozen.hash
+    assert frozen.valid?
+    assert_equal "pkg:npm/lodash@4.17.21", "#{Ractor.make_shareable(Purl.parse("pkg:npm/lodash@4.17.21"))}"
+  end
+
   def test_canonical_to_s_encodes_qualifier_values
     purl = Purl.parse("pkg:npm/lodash@4.17.21?repository_url=https:%2F%2Fnpm.example.com")
     assert_equal "pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com", purl.to_s
