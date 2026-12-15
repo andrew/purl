@@ -552,7 +552,7 @@ module Purl
     def validate_namespace(namespace)
       return nil if namespace.nil?
 
-      namespace_str = namespace.to_s.strip
+      namespace_str = namespace.to_s.gsub(%r{\A[\s/]+|[\s/]+\z}, "").squeeze("/")
       return nil if namespace_str.empty?
 
       case @type
