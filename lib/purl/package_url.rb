@@ -76,8 +76,12 @@ module Purl
     # characters ".-_~" and the colon. Everything else is written as a %XX triplet of its UTF-8 bytes.
     CANONICAL_UNENCODED = /[^A-Za-z0-9.\-_~:]/n
 
+    # Strings in another encoding are converted to UTF-8 first, as the spec requires. Binary strings
+    # carry no encoding to convert from, so their bytes are encoded as they are.
     def self.encode_canonical(str)
-      str.to_s.b.gsub(CANONICAL_UNENCODED) { |byte| format("%%%02X", byte.ord) }.force_encoding(Encoding::UTF_8)
+      str = str.to_s
+      str = str.encode(Encoding::UTF_8) unless str.encoding == Encoding::UTF_8 || str.encoding == Encoding::BINARY
+      str.b.gsub(CANONICAL_UNENCODED) { |byte| format("%%%02X", byte.ord) }.force_encoding(Encoding::UTF_8)
     end
 
     def self.type_rules(type)

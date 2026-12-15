@@ -875,6 +875,15 @@ class TestPurl < Minitest::Test
     assert_equal purl, Purl.parse(purl.to_s(canonical: true))
   end
 
+  def test_canonical_to_s_converts_other_encodings_to_utf8
+    purl = Purl::PackageURL.new(type: "generic", name: "caf\u00e9".encode("ISO-8859-1"),
+      qualifiers: { "note" => "\u20ac1".encode("Windows-1252") })
+    canonical = purl.to_s(canonical: true)
+    assert_equal "pkg:generic/caf%C3%A9?note=%E2%82%AC1", canonical
+    reparsed = Purl.parse(canonical)
+    assert_equal ["caf\u00e9", "\u20ac1"], [reparsed.name, reparsed.qualifiers["note"]]
+  end
+
   def test_canonical_to_s_does_not_change_default_to_s_equality_or_hash
     canonical = Purl.parse("pkg:maven/groovy/groovy@1.0?repository_url=https:%2F%2Fmaven.google.com")
     plain = Purl.parse("pkg:maven/groovy/groovy@1.0?repository_url=https://maven.google.com")
