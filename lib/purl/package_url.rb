@@ -72,6 +72,14 @@ module Purl
       str.to_s.gsub(/[%+&# ]/, QUALIFIER_VALUE_ESCAPES)
     end
 
+    # Characters the purl spec never percent-encodes inside a component: alphanumerics, the punctuation
+    # characters ".-_~" and the colon. Everything else is written as a %XX triplet of its UTF-8 bytes.
+    CANONICAL_UNENCODED = /[^A-Za-z0-9.\-_~:]/n
+
+    def self.encode_canonical(str)
+      str.to_s.b.gsub(CANONICAL_UNENCODED) { |byte| format("%%%02X", byte.ord) }.force_encoding(Encoding::UTF_8)
+    end
+
     def self.type_rules(type)
       Purl.load_types_config["types"][type] || {}
     end
@@ -259,14 +267,21 @@ module Purl
       )
     end
 
-    # Convert the PackageURL to its canonical string representation
+    # Convert the PackageURL to its string representation
     #
-    # @return [String] canonical PURL string
+    # By default the output keeps the 1.x encoding, so strings stored by earlier versions still match.
+    # With +canonical: true+ every component is percent-encoded as the purl spec's Character encoding
+    # clause requires, which matches the canonical form other purl libraries produce.
+    #
+    # @param canonical [Boolean] write the spec's canonical encoding instead of the 1.x encoding
+    # @return [String] PURL string
     #
     # @example
-    #   purl = PackageURL.new(type: "gem", name: "rails", version: "7.0.0")
-    #   puts purl.to_s  # "pkg:gem/rails@7.0.0"
-    def to_s
+    #   purl = PackageURL.parse("pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com")
+    #   purl.to_s                   # "pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com"
+    #   purl.to_s(canonical: true)  # "pkg:npm/lodash@4.17.21?repository_url=https:%2F%2Fnpm.example.com"
+    def to_s(canonical: false)
+      return canonical_string if canonical
       return @canonical if @canonical
 
       parts = ["pkg:", type.downcase]
@@ -301,6 +316,22 @@ module Purl
       end
 
       @canonical = parts.join.freeze
+    end
+
+    private def canonical_string
+      @canonical_string ||= begin
+        encode = ->(value) { self.class.encode_canonical(value) }
+        parts = ["pkg:", type.downcase]
+        parts << "/" << namespace.split("/").map(&encode).join("/") if namespace
+        name_parts = type == "git" && namespace ? name.split("/") : [name]
+        parts << "/" << name_parts.map(&encode).join("/")
+        parts << "@" << encode.call(version) if version
+        if qualifiers && !qualifiers.empty?
+          parts << "?" << qualifiers.sort.map { |key, value| "#{key}=#{encode.call(value)}" }.join("&")
+        end
+        parts << "#" << subpath.split("/").map(&encode).join("/") if subpath
+        parts.join.freeze
+      end
     end
 
     # Convert the PackageURL to a hash representation

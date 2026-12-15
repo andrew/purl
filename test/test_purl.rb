@@ -851,6 +851,41 @@ class TestPurl < Minitest::Test
     refute_equal original.to_s, modified.to_s
   end
 
+  def test_canonical_to_s_encodes_qualifier_values
+    purl = Purl.parse("pkg:npm/lodash@4.17.21?repository_url=https:%2F%2Fnpm.example.com")
+    assert_equal "pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com", purl.to_s
+    assert_equal "pkg:npm/lodash@4.17.21?repository_url=https:%2F%2Fnpm.example.com", purl.to_s(canonical: true)
+
+    purl = Purl.parse("pkg:generic/x@1.0?checksum=sha1:ab,sha256:cd&vcs_url=git%2Bhttps://host.com/a.git%40v1")
+    assert_equal "pkg:generic/x@1.0?checksum=sha1:ab%2Csha256:cd&vcs_url=git%2Bhttps:%2F%2Fhost.com%2Fa.git%40v1",
+      purl.to_s(canonical: true)
+  end
+
+  def test_canonical_to_s_leaves_colons_unencoded
+    purl = Purl.parse("pkg:deb/debian/attr@1:2.4.47-2%2Bb1?arch=amd64#lib/a:b")
+    assert_equal "pkg:deb/debian/attr@1%3A2.4.47-2%2Bb1?arch=amd64#lib/a%3Ab", purl.to_s
+    assert_equal "pkg:deb/debian/attr@1:2.4.47-2%2Bb1?arch=amd64#lib/a:b", purl.to_s(canonical: true)
+  end
+
+  def test_canonical_to_s_encodes_everything_outside_the_spec_unencoded_set
+    purl = Purl::PackageURL.new(type: "generic", namespace: "a b/c*d", name: "caf\u00e9~x", version: "1.0+build@x",
+      qualifiers: { "note" => "a b&c=d#e?f" }, subpath: "dir one/f!le")
+    assert_equal "pkg:generic/a%20b/c%2Ad/caf%C3%A9~x@1.0%2Bbuild%40x?note=a%20b%26c%3Dd%23e%3Ff#dir%20one/f%21le",
+      purl.to_s(canonical: true)
+    assert_equal purl, Purl.parse(purl.to_s(canonical: true))
+  end
+
+  def test_canonical_to_s_does_not_change_default_to_s_equality_or_hash
+    canonical = Purl.parse("pkg:maven/groovy/groovy@1.0?repository_url=https:%2F%2Fmaven.google.com")
+    plain = Purl.parse("pkg:maven/groovy/groovy@1.0?repository_url=https://maven.google.com")
+    assert_equal plain.to_s, canonical.to_s
+    assert_equal plain.to_s(canonical: true), canonical.to_s(canonical: true)
+    assert_equal plain, canonical
+    assert_equal plain.hash, canonical.hash
+    assert_same canonical.to_s(canonical: true), canonical.to_s(canonical: true)
+    refute_same canonical.to_s, canonical.to_s(canonical: true)
+  end
+
   def test_equality_uses_memoized_to_s
     purl1 = Purl::PackageURL.parse("pkg:gem/rails@7.0.0")
     purl2 = Purl::PackageURL.parse("pkg:gem/rails@7.0.0")
