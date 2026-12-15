@@ -315,23 +315,28 @@ module Purl
         parts << "#" << subpath_parts.join("/")
       end
 
-      @string = parts.join.freeze
+      string = parts.join.freeze
+      @string = string unless frozen?
+      string
     end
 
     def canonical_string
-      @canonical_string ||= begin
-        encode = ->(value) { self.class.encode_canonical(value) }
-        parts = ["pkg:", type.downcase]
-        parts << "/" << namespace.split("/").map(&encode).join("/") if namespace
-        name_parts = type == "git" && namespace ? name.split("/") : [name]
-        parts << "/" << name_parts.map(&encode).join("/")
-        parts << "@" << encode.call(version) if version
-        if qualifiers && !qualifiers.empty?
-          parts << "?" << qualifiers.sort.map { |key, value| "#{key}=#{encode.call(value)}" }.join("&")
-        end
-        parts << "#" << subpath.split("/").map(&encode).join("/") if subpath
-        parts.join.freeze
+      return @canonical_string if @canonical_string
+
+      encode = ->(value) { self.class.encode_canonical(value) }
+      parts = ["pkg:", type.downcase]
+      parts << "/" << namespace.split("/").map(&encode).join("/") if namespace
+      name_parts = type == "git" && namespace ? name.split("/") : [name]
+      parts << "/" << name_parts.map(&encode).join("/")
+      parts << "@" << encode.call(version) if version
+      if qualifiers && !qualifiers.empty?
+        parts << "?" << qualifiers.sort.map { |key, value| "#{key}=#{encode.call(value)}" }.join("&")
       end
+      parts << "#" << subpath.split("/").map(&encode).join("/") if subpath
+
+      string = parts.join.freeze
+      @canonical_string = string unless frozen?
+      string
     end
 
     # Convert the PackageURL to a hash representation
@@ -475,7 +480,11 @@ module Purl
     #
     # @return [Array<ValidationError>]
     def validation_errors
-      @validation_errors ||= type_rule_errors.freeze
+      return @validation_errors if @validation_errors
+
+      errors = type_rule_errors.freeze
+      @validation_errors = errors unless frozen?
+      errors
     end
 
     # @return [Boolean] true when the PURL follows its type definition
@@ -543,7 +552,7 @@ module Purl
     def validate_namespace(namespace)
       return nil if namespace.nil?
 
-      namespace_str = namespace.to_s.strip
+      namespace_str = namespace.to_s.gsub(%r{\A[\s/]+|[\s/]+\z}, "").squeeze("/")
       return nil if namespace_str.empty?
 
       case @type

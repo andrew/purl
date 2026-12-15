@@ -851,6 +851,38 @@ class TestPurl < Minitest::Test
     refute_equal original.to_s, modified.to_s
   end
 
+  def test_frozen_purl_can_be_serialized_compared_and_validated
+    frozen = Purl.parse("pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com").freeze
+    assert_equal "pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com", frozen.to_s
+    assert_equal "pkg:npm/lodash@4.17.21?repository_url=https:%2F%2Fnpm.example.com", frozen.to_s(canonical: true)
+    assert_equal frozen, Purl.parse(frozen.to_s)
+    assert_equal Purl.parse(frozen.to_s).hash, frozen.hash
+    assert frozen.valid?
+    assert_equal "pkg:npm/lodash@4.17.21", "#{Ractor.make_shareable(Purl.parse("pkg:npm/lodash@4.17.21"))}"
+  end
+
+  def test_empty_namespace_segments_are_removed
+    built = Purl::PackageURL.new(type: "generic", namespace: "/a//b/", name: "x")
+    assert_equal "a/b", built.namespace
+    assert_equal "pkg:generic/a/b/x", built.to_s
+    assert_equal "pkg:generic/a/b/x", built.to_s(canonical: true)
+
+    parsed = Purl.parse("pkg:generic//a//b//x")
+    assert_equal "a/b", parsed.namespace
+    assert_equal built, parsed
+
+    assert_nil Purl::PackageURL.new(type: "generic", namespace: "//", name: "x").namespace
+    assert_nil Purl::PackageURL.new(type: "generic", namespace: "/ /", name: "x").namespace
+  end
+
+  def test_namespace_is_unchanged_by_with
+    ["/ a/", "/ /a", " a / b ", "a/ /b", "/a//b/"].each do |namespace|
+      purl = Purl::PackageURL.new(type: "generic", namespace: namespace, name: "x")
+      assert_equal purl.namespace, purl.with(version: "1").namespace, "namespace #{namespace.inspect}"
+    end
+    assert_equal "a", Purl::PackageURL.new(type: "generic", namespace: "/ a/", name: "x").namespace
+  end
+
   def test_canonical_to_s_encodes_qualifier_values
     purl = Purl.parse("pkg:npm/lodash@4.17.21?repository_url=https:%2F%2Fnpm.example.com")
     assert_equal "pkg:npm/lodash@4.17.21?repository_url=https://npm.example.com", purl.to_s

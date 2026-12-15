@@ -16,10 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `registry_url` for a golang purl with an empty namespace returns `https://pkg.go.dev/fmt` where it returned `https://pkg.go.dev/{namespace}/fmt`, and `registry_url_with_version` for golang includes the version and any subpath, as in `https://pkg.go.dev/github.com/gorilla/mux@v1.8.0` and `https://pkg.go.dev/golang.org/x/net@v0.17.0/html`. Both apply with a custom `base_url:` as well, and golang namespace, name and version segments are percent-encoded.
 - `rake spec:verify_types` compares against `purl-spec/purl-types-index.json` from the submodule instead of scraping `PURL-TYPES.rst`, which no longer lists the types. It exits with an error when the spec registers a type missing from `purl-types.json`, and a test makes the same check, with an allowlist for the types the gem has that the spec does not register (bioconductor, clojars, deno, elm and homebrew).
 - `ecosystems_api_url` joins a maven namespace and name with `:`, as packages.ecosyste.ms names them, instead of `/`.
+- A frozen purl no longer raises `FrozenError` from `to_s`, `==`, `hash`, `valid?` or `validation_errors`, so `Purl.parse("pkg:gem/rails").freeze` and `Ractor.make_shareable` purls can be used as normal.
 
 ### Changed
 - pypi names are normalized per PEP 503: runs of `-`, `_` and `.` become a single `-`, so `pkg:pypi/zope.interface` reads as `zope-interface`.
 - `subpath` returns the normalized subpath that `to_s` writes, so `Purl.parse("pkg:golang/github.com/foo/bar@v1.0.0#../../etc").subpath` gives `etc` where it gave `../../etc`. `.`, `..` and empty segments are removed when the purl is built.
+- Empty namespace segments are removed when the purl is built, so `Purl.parse("pkg:generic/a//b/x").namespace` gives `a/b` where it gave `a//b`, and `to_s` writes `pkg:generic/a/b/x`.
 - Spaces at the start and end of a subpath are kept, so `Purl.parse("pkg:generic/c#%20a").subpath` gives ` a` where it gave `a`.
 
 ### Removed
