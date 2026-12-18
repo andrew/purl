@@ -22,6 +22,9 @@ class TestFromEcosystem < Minitest::Test
     ["pypi", "requests", "pkg:pypi/requests"],
     ["cargo", "serde", "pkg:cargo/serde"],
     ["nuget", "Newtonsoft.Json", "pkg:nuget/Newtonsoft.Json"],
+    ["docker", "library/nginx", "pkg:docker/library/nginx"],
+    ["docker", "ghcr.io/owner/image", "pkg:docker/ghcr.io/owner/image"],
+    ["docker", "nginx", "pkg:docker/nginx"],
     ["elm", "elm/core", "pkg:elm/elm%2Fcore"],
     ["clojars", "org.clojure/clojure", "pkg:clojars/org.clojure%2Fclojure"]
   ].freeze
@@ -109,7 +112,6 @@ class TestFromEcosystem < Minitest::Test
   def test_namespaced_type_without_split_rule_raises
     assert_raises(Purl::InvalidTypeError) { Purl.from_ecosystem("huggingface", "google-bert/bert-base-uncased") }
     assert_raises(Purl::InvalidTypeError) { Purl.from_ecosystem("huggingface", "bert-base-uncased") }
-    assert_raises(Purl::InvalidTypeError) { Purl.from_ecosystem("docker", "library/nginx") }
   end
 
   def test_maven_ecosystems_package_api_url_uses_colon
