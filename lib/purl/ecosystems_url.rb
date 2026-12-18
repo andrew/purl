@@ -22,7 +22,8 @@ module Purl
       "composer" => "/",
       "golang" => "/",
       "githubactions" => "/",
-      "swift" => "/"
+      "swift" => "/",
+      "docker" => "/"
     }.freeze
 
     # elm and clojars names are not split, but a namespaced purl still joins with "/".
