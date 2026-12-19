@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      # rubygems/release-gem requires write access because `rake release` can push the version tag.
+      # On a tag push the tag already exists, so Bundler skips that push.
+      contents: write
+      # Lets the job request the OIDC token that RubyGems trusted publishing exchanges for a short-lived API key.
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+      - name: Check the tag matches Purl::VERSION
+        run: |
+          expected="v$(ruby -Ilib -e 'require "purl/version"; print Purl::VERSION')"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match lib/purl/version.rb ($expected)"
+            exit 1
+          fi
+      - name: Run the default task
+        run: bundle exec rake
+      - name: Publish to RubyGems
+        uses: rubygems/release-gem@v1
