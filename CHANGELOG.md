@@ -5,30 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Added
-- `to_s(canonical: true)` writes the spec's canonical encoding: every component is percent-encoded except letters, digits, `.`, `-`, `_`, `~` and `:`. So `repository_url=https://npm.example.com` is written `https:%2F%2Fnpm.example.com`, and a Debian epoch stays `@1:2.4.47-2` where `to_s` writes `@1%3A2.4.47-2`. `to_s` without the option keeps the 1.x encoding, and the canonical form matches the expected string of every official build and roundtrip case apart from the listed known failures.
-- `Purl.from_ecosystem(ecosystem, package_name, version: nil)` builds a PURL from an ecosyste.ms ecosystem name and full package name, so `Purl.from_ecosystem("maven", "org.hamcrest:hamcrest")` gives `pkg:maven/org.hamcrest/hamcrest` and `Purl.from_ecosystem("go", "github.com/gorilla/mux")` gives `pkg:golang/github.com/gorilla/mux`.
-- A release workflow (`.github/workflows/release.yml`) publishes the gem to RubyGems with trusted publishing when a `v*` tag is pushed. It checks the tag matches `Purl::VERSION` then runs the test suite before publishing, so no RubyGems API key is stored in the repository.
-
-### Fixed
-- `from_registry_url` splits a pkg.go.dev import path on its last `/`, so `https://pkg.go.dev/github.com/gorilla/mux` gives `pkg:golang/github.com/gorilla/mux` instead of putting the whole path in the name. An `@version` becomes the version, a package directory after it becomes the subpath, a query, fragment or trailing slash is ignored and the path is percent-decoded once.
-- `registry_url` for a golang purl with an empty namespace returns `https://pkg.go.dev/fmt` where it returned `https://pkg.go.dev/{namespace}/fmt`, and `registry_url_with_version` for golang includes the version and any subpath, as in `https://pkg.go.dev/github.com/gorilla/mux@v1.8.0` and `https://pkg.go.dev/golang.org/x/net@v0.17.0/html`. Both apply with a custom `base_url:` as well, and golang namespace, name and version segments are percent-encoded.
-- `rake spec:verify_types` compares against `purl-spec/purl-types-index.json` from the submodule instead of scraping `PURL-TYPES.rst`, which no longer lists the types. It exits with an error when the spec registers a type missing from `purl-types.json`, and a test makes the same check, with an allowlist for the types the gem has that the spec does not register (bioconductor, clojars, deno, elm and homebrew).
-- `ecosystems_api_url` joins a maven namespace and name with `:`, as packages.ecosyste.ms names them, instead of `/`.
-- A frozen purl no longer raises `FrozenError` from `to_s`, `==`, `hash`, `valid?` or `validation_errors`, so `Purl.parse("pkg:gem/rails").freeze` and `Ractor.make_shareable` purls can be used as normal.
-
-### Changed
-- pypi names are normalized per PEP 503: runs of `-`, `_` and `.` become a single `-`, so `pkg:pypi/zope.interface` reads as `zope-interface`.
-- `subpath` returns the normalized subpath that `to_s` writes, so `Purl.parse("pkg:golang/github.com/foo/bar@v1.0.0#../../etc").subpath` gives `etc` where it gave `../../etc`. `.`, `..` and empty segments are removed when the purl is built.
-- Empty namespace segments are removed when the purl is built, so `Purl.parse("pkg:generic/a//b/x").namespace` gives `a/b` where it gave `a//b`, and `to_s` writes `pkg:generic/a/b/x`.
-- Spaces at the start and end of a subpath are kept, so `Purl.parse("pkg:generic/c#%20a").subpath` gives ` a` where it gave `a`.
-
-### Removed
-- The `addressable` runtime dependency. The gem now has no runtime dependencies.
-
-## [2.0.0] - 2026-10-24
+## [2.0.0] - 2026-12-20
 
 ### Changed
 - A literal `+` is now a plus when parsing, not a space, so versions like `v2.0.0+incompatible` and `1.0.0+build.1` and qualifiers like `git+ssh://...` survive a parse and serialize round trip. `to_s` writes a space as `%20` and a plus as `%2B`. Strings from 1.x that used `+` for a space now read as a plus.
@@ -38,10 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Qualifier values are still written unencoded as in 1.x, except `%`, `+`, `&`, `#` and spaces, which would not survive parsing.
 - git PURLs use the host as namespace and the repository path as name (`pkg:git/codeberg.org/forgejo/forgejo`).
 - Requires Ruby 3.3 or later.
+- pypi names are normalized per PEP 503: runs of `-`, `_` and `.` become a single `-`, so `pkg:pypi/zope.interface` reads as `zope-interface`.
+- `subpath` returns the normalized subpath that `to_s` writes, so `Purl.parse("pkg:golang/github.com/foo/bar@v1.0.0#../../etc").subpath` gives `etc` where it gave `../../etc`. `.`, `..` and empty segments are removed when the purl is built.
+- Empty namespace segments are removed when the purl is built, so `Purl.parse("pkg:generic/a//b/x").namespace` gives `a/b` where it gave `a//b`, and `to_s` writes `pkg:generic/a/b/x`.
+- Spaces at the start and end of a subpath are kept, so `Purl.parse("pkg:generic/c#%20a").subpath` gives ` a` where it gave `a`.
 
 ### Added
 - `rake spec:sync_types` copies type rules from the purl-spec type definitions into `purl-types.json`, and a test fails when they drift. Added brew, git, otp, vcpkg, vscode-extension, julia, chrome-extension, bazel, opam and yocto to `purl-types.json`.
 - The official purl-spec test suite runs in CI. A case passes when the gem produces an equivalent PURL, since output keeps the 1.x encoding. Three cases that contradict other spec cases or type definitions are listed as known failures.
+- `to_s(canonical: true)` writes the spec's canonical encoding: every component is percent-encoded except letters, digits, `.`, `-`, `_`, `~` and `:`. So `repository_url=https://npm.example.com` is written `https:%2F%2Fnpm.example.com`, and a Debian epoch stays `@1:2.4.47-2` where `to_s` writes `@1%3A2.4.47-2`. `to_s` without the option keeps the 1.x encoding, and the canonical form matches the expected string of every official build and roundtrip case apart from the listed known failures.
+- `Purl.from_ecosystem(ecosystem, package_name, version: nil)` builds a PURL from an ecosyste.ms ecosystem name and full package name, so `Purl.from_ecosystem("maven", "org.hamcrest:hamcrest")` gives `pkg:maven/org.hamcrest/hamcrest` and `Purl.from_ecosystem("go", "github.com/gorilla/mux")` gives `pkg:golang/github.com/gorilla/mux`.
+- A release workflow (`.github/workflows/release.yml`) publishes the gem to RubyGems with trusted publishing when a `v*` tag is pushed. It checks the tag matches `Purl::VERSION` then runs the test suite before publishing, so no RubyGems API key is stored in the repository.
 
 ### Fixed
 - Qualifier values containing `?`, such as `repository_url=https://pkgs.alpinelinux.org/packages?branch=edge`, parse instead of being read as part of the name.
@@ -49,6 +33,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Malformed percent-encoding such as `%zz` raises `Purl::ParseError` instead of `ArgumentError`.
 - Namespaces are decoded once, so a literal `%` written as `%25`, such as `pkg:generic/foo%25FF/bar`, parses and round trips.
 - Qualifiers with an empty value, such as `?arch=`, are dropped when parsing, as the spec requires.
+- `from_registry_url` splits a pkg.go.dev import path on its last `/`, so `https://pkg.go.dev/github.com/gorilla/mux` gives `pkg:golang/github.com/gorilla/mux` instead of putting the whole path in the name. An `@version` becomes the version, a package directory after it becomes the subpath, a query, fragment or trailing slash is ignored and the path is percent-decoded once.
+- `registry_url` for a golang purl with an empty namespace returns `https://pkg.go.dev/fmt` where it returned `https://pkg.go.dev/{namespace}/fmt`, and `registry_url_with_version` for golang includes the version and any subpath, as in `https://pkg.go.dev/github.com/gorilla/mux@v1.8.0` and `https://pkg.go.dev/golang.org/x/net@v0.17.0/html`. Both apply with a custom `base_url:` as well, and golang namespace, name and version segments are percent-encoded.
+- `rake spec:verify_types` compares against `purl-spec/purl-types-index.json` from the submodule instead of scraping `PURL-TYPES.rst`, which no longer lists the types. It exits with an error when the spec registers a type missing from `purl-types.json`, and a test makes the same check, with an allowlist for the types the gem has that the spec does not register (bioconductor, clojars, deno, elm and homebrew).
+- `ecosystems_api_url` joins a maven namespace and name with `:`, as packages.ecosyste.ms names them, instead of `/`.
+- A frozen purl no longer raises `FrozenError` from `to_s`, `==`, `hash`, `valid?` or `validation_errors`, so `Purl.parse("pkg:gem/rails").freeze` and `Ractor.make_shareable` purls can be used as normal.
+
+### Removed
+- The `addressable` runtime dependency. The gem now has no runtime dependencies.
 
 ## [1.8.1] - 2026-04-13
 
