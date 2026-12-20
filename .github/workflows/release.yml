@@ -37,5 +37,8 @@ jobs:
           fi
       - name: Run the default task
         run: bundle exec rake
+      # release-gem fetches every ref, and old commits pin purl-spec commits that upstream no longer serves.
+      - name: Keep the tag fetch out of the submodule
+        run: git config --local fetch.recurseSubmodules false
       - name: Publish to RubyGems
         uses: rubygems/release-gem@2654a0fe0dc39725c07fe84d7fe863a084f2424e # v1.5.0
