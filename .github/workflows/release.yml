@@ -9,22 +9,25 @@ jobs:
   release:
     runs-on: ubuntu-latest
     permissions:
-      # rubygems/release-gem requires write access because `rake release` can push the version tag.
-      # On a tag push the tag already exists, so Bundler skips that push.
-      contents: write
+      # The tag already exists on a tag push, so `rake release` never pushes one.
+      contents: read
       # Lets the job request the OIDC token that RubyGems trusted publishing exchanges for a short-lived API key.
       id-token: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           submodules: recursive
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: '4.0'
-          bundler-cache: true
+          bundler-cache: false
+      - name: Install dependencies
+        run: bundle install
+        env:
+          BUNDLE_FROZEN: "true"
       - name: Check the tag matches Purl::VERSION
         run: |
           expected="v$(ruby -Ilib -e 'require "purl/version"; print Purl::VERSION')"
@@ -35,4 +38,4 @@ jobs:
       - name: Run the default task
         run: bundle exec rake
       - name: Publish to RubyGems
-        uses: rubygems/release-gem@v1
+        uses: rubygems/release-gem@2654a0fe0dc39725c07fe84d7fe863a084f2424e # v1.5.0
